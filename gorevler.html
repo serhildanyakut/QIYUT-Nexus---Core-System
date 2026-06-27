@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QIYUT Nexus - Sistem Görevleri</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        navy: { 950: '#090e17' }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-[#090e17] text-slate-100 min-h-screen relative overflow-hidden select-none">
+
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        
+        <!-- Left 2 Columns: Task Triggers, Backup History, and Cron Scheduler -->
+        <div class="lg:col-span-2 flex flex-col gap-6">
+            
+            <!-- Tasks Panel -->
+            <div class="glass-card p-5 rounded-2xl border border-white/5 flex flex-col gap-4">
+                <div>
+                    <h3 class="text-base font-bold text-slate-200">Sistem Bakım & Görev Paneli</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Core sunucu ve veritabanı rutin bakım eylemleri.</p>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <!-- Task 1: Database Backup -->
+                    <div class="p-3.5 rounded-xl bg-white/[0.01] border border-white/5 flex flex-col gap-3">
+                        <div class="flex justify-between items-center">
+                            <div class="flex flex-col">
+                                <span class="text-xs font-bold text-slate-200">Database Yedekleme (Full Dump)</span>
+                                <span class="text-[9px] text-slate-500 font-medium mt-0.5">AWS S3 üzerine şifreli yedekleme paketi oluşturur.</span>
+                            </div>
+                            <button id="btn-db-backup" onclick="runSystemTask('db-backup', this)" class="text-[10px] font-bold py-1.5 px-3 rounded-lg bg-accent text-[#090e17] hover:scale-[1.02] transition-transform">Başlat</button>
+                        </div>
+                        <div class="w-full bg-[#1e293b]/60 h-2.5 rounded-full overflow-hidden p-[1px] border border-white/5 hidden" id="progress-container-db-backup">
+                            <div id="progress-bar-db-backup" class="h-full rounded-full bg-gradient-to-r from-accent to-purple-500 shadow-[0_0_8px_var(--accent-glow)] transition-all duration-300" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Task 2: Cache Purge -->
+                    <div class="p-3.5 rounded-xl bg-white/[0.01] border border-white/5 flex flex-col gap-3">
+                        <div class="flex justify-between items-center">
+                            <div class="flex flex-col">
+                                <span class="text-xs font-bold text-slate-200">Cache Temizleme & Bellek Boşaltımı</span>
+                                <span class="text-[9px] text-slate-500 font-medium mt-0.5">Redis ve server önbelleğini sıfırlar.</span>
+                            </div>
+                            <button id="btn-cache-purge" onclick="runSystemTask('cache-purge', this)" class="text-[10px] font-bold py-1.5 px-3 rounded-lg bg-accent text-[#090e17] hover:scale-[1.02] transition-transform">Başlat</button>
+                        </div>
+                        <div class="w-full bg-[#1e293b]/60 h-2.5 rounded-full overflow-hidden p-[1px] border border-white/5 hidden" id="progress-container-cache-purge">
+                            <div id="progress-bar-cache-purge" class="h-full rounded-full bg-gradient-to-r from-accent to-purple-500 shadow-[0_0_8px_var(--accent-glow)] transition-all duration-300" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <!-- Task 3: SSL renewal -->
+                    <div class="p-3.5 rounded-xl bg-white/[0.01] border border-white/5 flex flex-col gap-3">
+                        <div class="flex justify-between items-center">
+                            <div class="flex flex-col">
+                                <span class="text-xs font-bold text-slate-200">SSL Sertifikası Yenileme</span>
+                                <span class="text-[9px] text-slate-500 font-medium mt-0.5">Düğümlerdeki SSL sertifikalarını günceller.</span>
+                            </div>
+                            <button id="btn-ssl-renew" onclick="runSystemTask('ssl-renew', this)" class="text-[10px] font-bold py-1.5 px-3 rounded-lg bg-accent text-[#090e17] hover:scale-[1.02] transition-transform">Başlat</button>
+                        </div>
+                        <div class="w-full bg-[#1e293b]/60 h-2.5 rounded-full overflow-hidden p-[1px] border border-white/5 hidden" id="progress-container-ssl-renew">
+                            <div id="progress-bar-ssl-renew" class="h-full rounded-full bg-gradient-to-r from-accent to-purple-500 shadow-[0_0_8px_var(--accent-glow)] transition-all duration-300" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cron Task Scheduler widget -->
+            <div class="glass-card p-5 rounded-2xl border border-white/5 flex flex-col gap-4">
+                <div class="border-b border-white/5 pb-2">
+                    <h3 class="text-sm font-bold text-slate-200">Otomatik Zamanlanmış Görevler (Cron)</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Dönemsel otomatik sunucu görev planlayıcı.</p>
+                </div>
+                
+                <form onsubmit="scheduleCronJob(event)" class="flex flex-col gap-3 text-xs">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div class="flex flex-col gap-1">
+                            <label class="font-bold text-slate-400">Görev Türü</label>
+                            <select id="cron-task-type" class="bg-[#0c1220] border border-white/10 rounded-lg p-2 text-slate-300 outline-none focus:border-accent">
+                                <option value="cache-purge">Cache Temizleme</option>
+                                <option value="db-backup">DB Yedekleme</option>
+                                <option value="ssl-renew">SSL Yenileme</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label class="font-bold text-slate-400">Tekrarlama Aralığı</label>
+                            <select id="cron-interval" class="bg-[#0c1220] border border-white/10 rounded-lg p-2 text-slate-300 outline-none focus:border-accent">
+                                <option value="15">Her 15 Saniye</option>
+                                <option value="30">Her 30 Saniye</option>
+                                <option value="60">Her 60 Saniye</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="py-2.5 rounded-xl border border-accent/25 hover:bg-accent-soft text-accent text-xs font-bold transition-all">Görevi Zamanla</button>
+                </form>
+
+                <!-- Ticking jobs list -->
+                <div class="flex flex-col gap-2 mt-2 max-h-36 overflow-y-auto pr-1" id="cron-list-container">
+                    <!-- Dynamic Scheduled list -->
+                </div>
+            </div>
+
+            <!-- Yedek Dosyaları Kasası (Backups Vault history) -->
+            <div class="glass-card p-5 rounded-2xl border border-white/5 flex flex-col gap-4">
+                <div>
+                    <h3 class="text-base font-bold text-slate-200">Yedek Dosyaları Kasası</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Sunucuda saklanan SQL yedek dosyaları.</p>
+                </div>
+                <div class="overflow-x-auto w-full max-h-44">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="border-b border-white/5 text-[10px] text-slate-500 uppercase font-bold tracking-wider">
+                                <th class="pb-2">Dosya Adı</th>
+                                <th class="pb-2">Boyut</th>
+                                <th class="pb-2 text-right">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody id="backups-table-body" class="divide-y divide-white/5 font-semibold text-slate-300">
+                            <!-- Filled dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right 3 Columns: System Log terminal and SQL Query terminal (TABBED) -->
+        <div class="lg:col-span-3 glass-card p-5 rounded-2xl border border-white/5 flex flex-col h-[670px] lg:h-auto">
+            <div class="flex items-center justify-between border-b border-white/5 pb-3 mb-4 flex-wrap gap-3">
+                <div class="flex items-center gap-1.5 bg-black/25 p-1 rounded-xl border border-white/5 text-xs font-semibold">
+                    <button onclick="switchTerminalTab('logs')" id="btn-term-logs" class="py-1 px-3 rounded-lg text-accent bg-accent-soft border border-accent/25">Canlı Loglar</button>
+                    <button onclick="switchTerminalTab('sql')" id="btn-term-sql" class="py-1 px-3 rounded-lg text-slate-400 hover:text-white">SQL Konsolu</button>
+                </div>
+                
+                <div class="flex items-center gap-2">
+                    <button onclick="downloadTerminalLogs()" class="text-xs font-semibold text-slate-400 hover:text-accent flex items-center gap-1 transition-colors">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>İndir</span>
+                    </button>
+                    <button onclick="clearTerminalScreen()" class="text-xs font-semibold text-slate-400 hover:text-rose-400 flex items-center gap-1 transition-colors ml-2">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Temizle</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="flex-1 flex flex-col min-h-0">
+                <!-- Logs Screen -->
+                <div id="terminal-logs-screen" class="flex-1 overflow-y-auto font-mono text-xs text-slate-300 flex flex-col gap-1.5 p-3.5 bg-black/45 rounded-xl border border-white/5">
+                    <p class="text-slate-500">[2026-06-27T22:30:46] SYSTEM CONSOLE INITIALIZED SUCCESSFULLY...</p>
+                    <p class="text-accent">[OK] Multi-page architecture refactoring applied. common.js running.</p>
+                    <p class="text-slate-400">[SYSTEM] Connection pool active. Waiting for core cluster events...</p>
+                    <span class="terminal-cursor"></span>
+                </div>
+
+                <!-- SQL Console Screen -->
+                <div id="terminal-sql-screen" class="hidden flex-1 flex flex-col min-h-0 bg-black/45 rounded-xl border border-white/5 overflow-hidden p-3.5">
+                    <div id="sql-output-area" class="flex-1 overflow-y-auto font-mono text-[11px] text-emerald-400 flex flex-col gap-2 mb-2 select-text">
+                        <p class="text-slate-500">NEXUS DB SQL TERMINAL SIMULATOR v2.0</p>
+                        <p class="text-slate-500">Mevcut tabloları listelemek için 'HELP' yazıp Enter'a basınız.</p>
+                        <p class="text-slate-500">Örnek: SELECT * FROM customers</p>
+                    </div>
+                    <form onsubmit="executeSQLQuery(event)" class="border-t border-white/5 pt-2 flex items-center gap-2">
+                        <span class="font-mono text-xs text-accent font-bold">nexus_db ></span>
+                        <input type="text" id="sql-input-field" placeholder="SQL sorgunuzu yazın..." 
+                               class="flex-1 bg-transparent text-xs font-mono text-white outline-none border-none pl-1 focus:ring-0">
+                    </form>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- INJECT SHARED SCRIPT -->
+    <script src="common.js"></script>
+
+    <!-- TASK & CRON CONTROLLER SCRIPT -->
+    <script>
+        const terminal = document.getElementById('terminal-logs-screen');
+        let scheduledCrons = [];
+
+        function addLog(text) {
+            const now = new Date();
+            const timeStr = now.toISOString().split('T')[1].substring(0,8);
+            
+            let color = 'text-slate-300';
+            if (text.includes('[OK]') || text.includes('[SUCCESS]')) color = 'text-emerald-400';
+            else if (text.includes('[WARNING]') || text.includes('[WARN]')) color = 'text-amber-400';
+            else if (text.includes('[CRITICAL]') || text.includes('[ERROR]')) color = 'text-rose-500';
+            else if (text.includes('[DATABASE]') || text.includes('[SECURE]')) color = 'text-accent';
+            else if (text.includes('[SYSTEM]')) color = 'text-slate-400';
+
+            const p = document.createElement('p');
+            p.className = color;
+            p.textContent = `[${timeStr}] ${text}`;
+            
+            const cursor = terminal.querySelector('.terminal-cursor');
+            if (cursor) {
+                terminal.insertBefore(p, cursor);
+            } else {
+                terminal.appendChild(p);
+                const newCursor = document.createElement('span');
+                newCursor.className = 'terminal-cursor';
+                terminal.appendChild(newCursor);
+            }
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+
+        function clearTerminalScreen() {
+            const activeTab = document.getElementById('btn-term-logs').classList.contains('bg-accent-soft') ? 'logs' : 'sql';
+            if (activeTab === 'logs') {
+                terminal.innerHTML = `<p class="text-slate-500">[SYSTEM] Logs cleared by admin.</p><span class="terminal-cursor"></span>`;
+                addLog("[INFO] Waiting for system jobs...");
+            } else {
+                document.getElementById('sql-output-area').innerHTML = `<p class="text-slate-500">[SQL] Output screen cleared.</p>`;
+            }
+        }
+
+        function downloadTerminalLogs() {
+            const textContent = Array.from(terminal.querySelectorAll('p')).map(p => p.textContent).join('\n');
+            const dataUri = 'data:text/plain;charset=utf-8,' + encodeURIComponent(textContent);
+            const link = document.createElement('a');
+            link.href = dataUri;
+            link.download = `QIYUT_Nexus_logs_${Date.now()}.log`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("Log dosyası indirildi.", "success");
+        }
+
+        const taskSteps = {
+            'db-backup': [
+                "[DATABASE] Allocation database locks acquired...",
+                "[DATABASE] Initializing backup binary stream. Compressing indexes...",
+                "[DATABASE] Stream compression: 4.8GB -> 914MB. Encrypting with AES-256...",
+                "[DATABASE] Uploading encrypted stream package to Amazon Web Services S3 backup bucket...",
+                "[SUCCESS] Backup uploaded successfully to S3 storage. ID: s3_bkp_c21b9"
+            ],
+            'cache-purge': [
+                "[SYSTEM] Flushing Redis memory tables (purged 8421 key values)...",
+                "[SYSTEM] Cleaning node temporary cache storage folders...",
+                "[SYSTEM] Compressing local search indices and database catalog nodes...",
+                "[OK] Garbage collector finished. Freed RAM space: 12.4GB."
+            ],
+            'ssl-renew': [
+                "[SECURE] Establishing secure connection to Let's Encrypt API...",
+                "[SECURE] Generating challenge request. Updating cluster node DNS TXT records...",
+                "[SECURE] Downloading generated cert.key and cert.crt chains...",
+                "[SUCCESS] New SSL certificates deployed successfully. Gateway TLS handshakes updated."
+            ],
+            'restore': [
+                "[DATABASE] Initializing database restoration process. Acquiring lock...",
+                "[DATABASE] Purging all active connections to local DB clusters...",
+                "[DATABASE] Decoding encrypted dump file with AES key check...",
+                "[DATABASE] Executing SQL script tables compilation...",
+                "[SUCCESS] DB Restoration completed. Sync check verified 100% correct data mapping."
+            ]
+        };
+
+        function runSystemTask(type, btn) {
+            btn.disabled = true;
+            btn.className = "text-[10px] font-bold py-1.5 px-3 rounded-lg bg-slate-800 text-slate-500 cursor-not-allowed";
+            
+            const container = document.getElementById(`progress-container-${type}`);
+            const bar = document.getElementById(`progress-bar-${type}`);
+            if (container && bar) {
+                container.classList.remove('hidden');
+                bar.style.width = '0%';
+            }
+
+            addLog(`[SYSTEM] Starting task job: ${type.toUpperCase()}.`);
+
+            const steps = taskSteps[type];
+            let progress = 0;
+            let currentIdx = 0;
+
+            const interval = setInterval(() => {
+                progress += Math.floor(Math.random() * 9 + 4);
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(interval);
+                    if (bar) bar.style.width = '100%';
+                    
+                    setTimeout(() => {
+                        addLog(steps[steps.length - 1]);
+                        showToast("Sistem görevi tamamlandı.", "success");
+                        btn.disabled = false;
+                        if (type !== 'restore') {
+                            btn.className = "text-[10px] font-bold py-1.5 px-3 rounded-lg bg-accent text-[#090e17] hover:scale-[1.02] transition-transform";
+                        } else {
+                            btn.className = "text-accent hover:underline";
+                            btn.textContent = "Geri Yükle";
+                        }
+                        if (container) container.classList.add('hidden');
+                        
+                        pushNotification("Görev Tamamlandı", `${type.toUpperCase()} işlemi başarıyla sonuçlandı.`, 'success');
+
+                        if (type === 'db-backup') {
+                            addBackupToVault();
+                        }
+                    }, 500);
+                } else {
+                    if (bar) bar.style.width = `${progress}%`;
+                    const threshold = 100 / steps.length;
+                    if (progress > threshold * (currentIdx + 1) && currentIdx < steps.length - 1) {
+                        addLog(steps[currentIdx]);
+                        currentIdx++;
+                    }
+                }
+            }, 180);
+        }
+
+        // Vault backups database
+        function renderBackupsTable() {
+            const backups = getDB('nexus_backups');
+            const tbody = document.getElementById('backups-table-body');
+            tbody.innerHTML = '';
+
+            backups.forEach((b, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-white/[0.01]";
+                tr.innerHTML = `
+                    <td class="py-2.5 max-w-[120px] truncate" title="${b.filename}">
+                        <div class="flex flex-col gap-0.5">
+                            <span class="font-bold text-slate-200 truncate">${b.filename}</span>
+                            <span class="text-[9px] text-slate-500 font-mono truncate">${b.hash}</span>
+                        </div>
+                    </td>
+                    <td class="py-2.5 text-slate-400 font-mono">${b.size}</td>
+                    <td class="py-2.5 text-right font-medium">
+                        <button onclick="restoreBackup('${b.filename}', this)" class="text-accent hover:underline">Geri Yükle</button>
+                        <button onclick="deleteBackup(${idx})" class="text-rose-400 hover:underline ml-2">Sil</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function addBackupToVault() {
+            const backups = getDB('nexus_backups');
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('tr-TR') + ' ' + now.toLocaleTimeString('tr-TR').substring(0, 5);
+            const randomSuffix = Math.floor(Math.random() * 9000 + 1000);
+            
+            const chars = '0123456789abcdef';
+            let hash = 'sha256:';
+            for(let i=0; i<12; i++) { hash += chars.charAt(Math.floor(Math.random()*16)); }
+            hash += '...';
+
+            const filename = `nexus_db_backup_${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}_${randomSuffix}.sql`;
+            const size = `${Math.floor(Math.random() * 20 + 480)} MB`;
+
+            backups.unshift({ filename, size, hash, date: dateStr });
+            saveDB('nexus_backups', backups);
+            renderBackupsTable();
+            showToast("Yeni yedek dosyası kasaya kaydedildi.", "success");
+        }
+
+        function restoreBackup(filename, btn) {
+            if (confirm(`"${filename}" yedek dosyasını geri yüklemek istediğinize emin misiniz? Sistemdeki mevcut veriler silinecektir!`)) {
+                btn.textContent = "Yükleniyor...";
+                runSystemTask('restore', btn);
+            }
+        }
+
+        function deleteBackup(idx) {
+            const backups = getDB('nexus_backups');
+            const filename = backups[idx].filename;
+            if (confirm(`"${filename}" yedek dosyasını kasadan kalıcı olarak silmek istiyor musunuz?`)) {
+                backups.splice(idx, 1);
+                saveDB('nexus_backups', backups);
+                renderBackupsTable();
+                showToast("Yedek dosyası kasadan silindi.", "success");
+                addLog(`[DATABASE] Purged backup file from vault memory: "${filename}".`);
+            }
+        }
+
+        // --- 4. TERMINAL TAB SWITCHING ---
+        function switchTerminalTab(tab) {
+            const btnLogs = document.getElementById('btn-term-logs');
+            const btnSql = document.getElementById('btn-term-sql');
+            const screenLogs = document.getElementById('terminal-logs-screen');
+            const screenSql = document.getElementById('terminal-sql-screen');
+
+            [btnLogs, btnSql].forEach(btn => {
+                btn.className = "py-1 px-3 rounded-lg text-slate-400 hover:text-white";
+            });
+
+            if (tab === 'logs') {
+                btnLogs.className = "py-1 px-3 rounded-lg text-accent bg-accent-soft border border-accent/25";
+                screenLogs.classList.remove('hidden');
+                screenSql.classList.add('hidden');
+            } else {
+                btnSql.className = "py-1 px-3 rounded-lg text-accent bg-accent-soft border border-accent/25";
+                screenLogs.classList.add('hidden');
+                screenSql.classList.remove('hidden');
+                
+                setTimeout(() => { document.getElementById('sql-input-field').focus(); }, 100);
+            }
+        }
+
+        // --- 5. INTERACTIVE SQL CONSOLE PARSER ---
+        const sqlOutput = document.getElementById('sql-output-area');
+        
+        function printSQL(text, colorClass = 'text-[#34d399]') {
+            const p = document.createElement('p');
+            p.className = `${colorClass} whitespace-pre-wrap leading-relaxed`;
+            p.textContent = text;
+            sqlOutput.appendChild(p);
+            sqlOutput.scrollTop = sqlOutput.scrollHeight;
+        }
+
+        function executeSQLQuery(e) {
+            e.preventDefault();
+            const inputField = document.getElementById('sql-input-field');
+            const query = inputField.value.trim();
+            inputField.value = '';
+
+            if (query === '') return;
+
+            printSQL(`nexus_db > ${query}`, 'text-accent');
+
+            const lowerQuery = query.toLowerCase();
+
+            if (lowerQuery === 'help') {
+                const helpMsg = `Kullanılabilir SQL Komutları:\n  - SELECT * FROM customers  : Müşteri listesini tablo olarak basar.\n  - SELECT * FROM api_keys   : Geliştirici API anahtarlarını listeler.\n  - SELECT * FROM backups    : Kayıtlı sistem yedeklerini gösterir.\n  - CLEAR                    : SQL Terminal ekranını temizler.`;
+                printSQL(helpMsg, 'text-slate-400');
+            } else if (lowerQuery === 'clear') {
+                sqlOutput.innerHTML = `<p class="text-slate-500">[SQL] Output screen cleared.</p>`;
+            } else if (lowerQuery === 'select * from customers') {
+                const customers = getDB('nexus_customers');
+                
+                let table = `+---------------------+-------------------------+------------+----------+\n`;
+                table += `| İsim                | E-posta                 | Rol        | Durum    |\n`;
+                table += `+---------------------+-------------------------+------------+----------+\n`;
+                
+                customers.forEach(c => {
+                    const paddedName = c.name.padEnd(19).substring(0, 19);
+                    const paddedMail = c.email.padEnd(23).substring(0, 23);
+                    const paddedRole = c.role.padEnd(10).substring(0, 10);
+                    const paddedStat = c.status.padEnd(8).substring(0, 8);
+                    table += `| ${paddedName} | ${paddedMail} | ${paddedRole} | ${paddedStat} |\n`;
+                });
+                table += `+---------------------+-------------------------+------------+----------+\n`;
+                table += `${customers.length} kayıt seçildi.`;
+                
+                printSQL(table, 'text-[#34d399]');
+                playSynthSound('success');
+            } else if (lowerQuery === 'select * from api_keys') {
+                const keys = getDB('nexus_api_keys');
+                let table = `+---------------------------+------------+------------+\n`;
+                table += `| Token                     | Yetki      | Tarih      |\n`;
+                table += `+---------------------------+------------+------------+\n`;
+                keys.forEach(k => {
+                    const tokenPadded = k.token.substring(0, 18).padEnd(25);
+                    const scopePadded = k.scope.padEnd(10);
+                    const datePadded = k.date.padEnd(10);
+                    table += `| ${tokenPadded} | ${scopePadded} | ${datePadded} |\n`;
+                });
+                table += `+---------------------------+------------+------------+\n`;
+                table += `${keys.length} yetki anahtarı bulundu.`;
+                printSQL(table, 'text-[#34d399]');
+                playSynthSound('success');
+            } else if (lowerQuery === 'select * from backups') {
+                const backups = getDB('nexus_backups');
+                let table = `+---------------------------------------+---------+------------------+\n`;
+                table += `| Dosya Adı                             | Boyut   | Tarih            |\n`;
+                table += `+---------------------------------------+---------+------------------+\n`;
+                backups.forEach(b => {
+                    const fileP = b.filename.padEnd(37).substring(0, 37);
+                    const sizeP = b.size.padEnd(7);
+                    const dateP = b.date.padEnd(16);
+                    table += `| ${fileP} | ${sizeP} | ${dateP} |\n`;
+                });
+                table += `+---------------------------------------+---------+------------------+\n`;
+                table += `${backups.length} yedek dosyası listelendi.`;
+                printSQL(table, 'text-[#34d399]');
+                playSynthSound('success');
+            } else {
+                printSQL(`Error: syntax error near "${query}"\nYazım hatası veya tablo bulunamadı. Kullanılabilir listeyi görmek için 'HELP' yazınız.`, 'text-rose-500');
+                playSynthSound('error');
+            }
+        }
+
+        // --- 6. CRON SCHEDULER TIMELINE ENGINE ---
+        function scheduleCronJob(e) {
+            e.preventDefault();
+            const type = document.getElementById('cron-task-type').value;
+            const interval = parseInt(document.getElementById('cron-interval').value);
+
+            // Avoid double crons for same job type
+            if (scheduledCrons.some(c => c.type === type)) {
+                showToast("Bu görev zaten zamanlanmış!", "error");
+                return;
+            }
+
+            const id = "cron_" + Math.random().toString(36).substring(2, 9);
+            scheduledCrons.push({
+                id,
+                type,
+                interval,
+                countdown: interval
+            });
+
+            renderCronJobs();
+            showToast("Görev başarıyla zamanlandı.", "success");
+            playSynthSound('success');
+        }
+
+        function renderCronJobs() {
+            const container = document.getElementById('cron-list-container');
+            container.innerHTML = '';
+
+            if (scheduledCrons.length === 0) {
+                container.innerHTML = `<p class="text-[10px] text-slate-500 font-semibold text-center py-2">Aktif planlanmış görev yok.</p>`;
+                return;
+            }
+
+            scheduledCrons.forEach(cron => {
+                const percentage = (cron.countdown / cron.interval) * 100;
+                
+                let displayName = "Cache Temizleme";
+                if (cron.type === 'db-backup') displayName = "DB Yedekleme";
+                if (cron.type === 'ssl-renew') displayName = "SSL Yenileme";
+
+                const div = document.createElement('div');
+                div.className = "p-2.5 rounded-xl bg-white/[0.01] border border-white/5 flex flex-col gap-1.5 text-xs font-semibold text-slate-300";
+                div.innerHTML = `
+                    <div class="flex justify-between items-center text-[10px]">
+                        <span>⏰ ${displayName}</span>
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono text-slate-400">${cron.countdown}s kaldı</span>
+                            <button onclick="cancelCronJob('${cron.id}')" class="text-rose-400 hover:text-rose-500 hover:underline">İptal</button>
+                        </div>
+                    </div>
+                    <div class="w-full bg-[#1e293b]/60 h-1.5 rounded-full overflow-hidden p-[0.5px] border border-white/5">
+                        <div class="h-full rounded-full bg-accent transition-all duration-1000" style="width: ${percentage}%;"></div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function cancelCronJob(id) {
+            scheduledCrons = scheduledCrons.filter(c => c.id !== id);
+            renderCronJobs();
+            showToast("Zamanlanmış görev iptal edildi.", "info");
+        }
+
+        // Ticking loop every second
+        function tickCronJobs() {
+            let changes = false;
+            scheduledCrons.forEach(cron => {
+                cron.countdown--;
+                changes = true;
+                
+                if (cron.countdown <= 0) {
+                    cron.countdown = cron.interval; // reset
+                    
+                    // Trigger actual task
+                    const btn = document.getElementById(`btn-${cron.type}`);
+                    if (btn && !btn.disabled) {
+                        addLog(`[CRON] Scheduled task triggered automatically: ${cron.type.toUpperCase()}`);
+                        runSystemTask(cron.type, btn);
+                    } else {
+                        addLog(`[CRON] Scheduled task skipped: ${cron.type.toUpperCase()} already in progress.`);
+                    }
+                }
+            });
+            if (changes) {
+                renderCronJobs();
+            }
+        }
+        setInterval(tickCronJobs, 1000);
+
+        // Live Log Simulator
+        const logs = [
+            "[INFO] Heartbeat check passed for Avrupa-1 master node cluster.",
+            "[SYSTEM] Memory usage stabilized at 41.2% capacity.",
+            "[SUCCESS] API event transaction dispatched to client webhook integration target.",
+            "[DATABASE] Compressed and defragmented query transaction logs.",
+            "[WARNING] Rate limiter tripped for IP: 185.22.45.101 (Temporary blocks applied)"
+        ];
+
+        setInterval(() => {
+            const rand = Math.floor(Math.random() * logs.length);
+            addLog(logs[rand]);
+        }, 7000);
+
+        // Run on load
+        renderBackupsTable();
+        renderCronJobs();
+    </script>
+</body>
+</html>

@@ -1,0 +1,243 @@
+/* QIYUT Nexus Core System V2.0 - Enterprise Custom Stylesheet */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+    --bg-color: #090e17;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    
+    /* Default Accent Theme - Cyan */
+    --accent-color: #00f2fe;
+    --accent-glow: rgba(0, 242, 254, 0.4);
+    --accent-glow-soft: rgba(0, 242, 254, 0.1);
+    
+    /* Preset Palette Options */
+    --cyan-color: #00f2fe;
+    --purple-color: #c084fc;
+    --pink-color: #fb7185;
+    --green-color: #34d399;
+}
+
+body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    overflow: hidden;
+}
+
+/* Glassmorphism Classes */
+.glass-panel {
+    background: rgba(13, 20, 35, 0.45);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.glass-card {
+    background: rgba(255, 255, 255, 0.02);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-card-hover:hover {
+    transform: translateY(-5px);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 12px 30px -10px var(--accent-glow);
+}
+
+/* Dynamic Accent-colored Glows */
+.border-accent-glow:focus {
+    border-color: var(--accent-color) !important;
+    box-shadow: 0 0 15px -3px var(--accent-glow) !important;
+}
+
+.text-accent {
+    color: var(--accent-color);
+}
+
+.bg-accent {
+    background-color: var(--accent-color);
+}
+
+.bg-accent-soft {
+    background-color: var(--accent-glow-soft);
+}
+
+.border-accent {
+    border-color: var(--accent-color);
+}
+
+.text-gradient-accent {
+    background: linear-gradient(135deg, var(--accent-color) 0%, #c084fc 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Ambient Ambient-Glow Orbs (Rotates for high quality feel) */
+.ambient-glow-1 {
+    position: absolute;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 242, 254, 0.08) 0%, rgba(0, 0, 0, 0) 70%);
+    top: -150px;
+    left: -100px;
+    z-index: 0;
+    pointer-events: none;
+    animation: floatOrb 20s infinite alternate ease-in-out;
+}
+
+.ambient-glow-2 {
+    position: absolute;
+    width: 700px;
+    height: 700px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(192, 132, 252, 0.07) 0%, rgba(0, 0, 0, 0) 70%);
+    bottom: -200px;
+    right: -100px;
+    z-index: 0;
+    pointer-events: none;
+    animation: floatOrb2 25s infinite alternate ease-in-out;
+}
+
+.ambient-glow-3 {
+    position: absolute;
+    width: 500px;
+    height: 500px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(251, 113, 133, 0.04) 0%, rgba(0, 0, 0, 0) 70%);
+    top: 30%;
+    left: 40%;
+    z-index: 0;
+    pointer-events: none;
+    animation: floatOrb3 18s infinite alternate ease-in-out;
+}
+
+@keyframes floatOrb {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(80px, 50px) scale(1.1); }
+}
+
+@keyframes floatOrb2 {
+    0% { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(-100px, -60px) scale(0.95); }
+}
+
+@keyframes floatOrb3 {
+    0% { transform: translate(0, 0) scale(0.9); }
+    100% { transform: translate(40px, -40px) scale(1.05); }
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(9, 14, 23, 0.5);
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--accent-color);
+    box-shadow: 0 0 8px var(--accent-color);
+}
+
+/* Navigation active line style */
+.nav-active {
+    background: linear-gradient(90deg, var(--accent-glow-soft) 0%, rgba(0, 0, 0, 0) 100%);
+    border-left: 3px solid var(--accent-color);
+    color: var(--accent-color);
+    text-shadow: 0 0 10px var(--accent-glow);
+}
+
+/* Custom Toast Alerts styling */
+.toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    flex-col: reverse;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.toast-item {
+    pointer-events: auto;
+    animation: slideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    background: rgba(13, 20, 35, 0.85);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+    transition: all 0.3s ease;
+}
+
+.toast-item.hide {
+    animation: slideOut 0.3s ease forwards;
+}
+
+@keyframes slideIn {
+    from {
+        transform: translateY(100%) scale(0.9);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes slideOut {
+    from {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+    }
+    to {
+        transform: translateY(30px) scale(0.9);
+        opacity: 0;
+    }
+}
+
+/* Keyframe for log cursor blink */
+@keyframes cursorBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+}
+
+.terminal-cursor {
+    display: inline-block;
+    width: 8px;
+    height: 15px;
+    background-color: var(--accent-color);
+    animation: cursorBlink 1s infinite;
+    vertical-align: middle;
+}
+
+/* Custom neon button border glows */
+.btn-neon {
+    box-shadow: 0 0 15px -3px var(--accent-glow);
+    transition: all 0.3s ease;
+}
+.btn-neon:hover {
+    box-shadow: 0 0 20px 0 var(--accent-color);
+    transform: scale(1.02);
+}
+
+/* Simulated Maintenance mode visual overlay */
+.maintenance-overlay {
+    background: repeating-linear-gradient(
+        45deg,
+        rgba(0, 0, 0, 0.85),
+        rgba(0, 0, 0, 0.85) 15px,
+        rgba(251, 113, 133, 0.05) 15px,
+        rgba(251, 113, 133, 0.05) 30px
+    );
+}

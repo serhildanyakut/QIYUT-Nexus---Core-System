@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QIYUT Nexus - Sistem Monitörü</title>
+    <meta name="description" content="QIYUT Nexus Core System V2.0 - Real-time server telemetry and financial transactions tracker dashboard.">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        navy: { 950: '#090e17' }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Lucide Icons & Chart.js -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-[#090e17] text-slate-100 min-h-screen relative overflow-hidden select-none">
+
+    <!-- 4 Stats Cards Grid with Live Sparklines -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        
+        <!-- Card 1: TOPLAM HACİM -->
+        <article class="glass-card glass-card-hover p-5 rounded-2xl flex flex-col justify-between gap-4 border border-white/5 relative overflow-hidden group">
+            <div class="absolute -right-6 -top-6 w-24 h-24 bg-cyan-500/5 rounded-full blur-xl group-hover:bg-cyan-500/10 transition-colors"></div>
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold text-slate-400 tracking-wider">TOPLAM HACİM</span>
+                <div class="w-8.5 h-8.5 rounded-xl flex items-center justify-center bg-cyan-500/10 border border-cyan-500/20 shadow-[0_0_12px_rgba(6,182,212,0.15)] text-cyan-400">
+                    <i data-lucide="trending-up" class="w-4 h-4"></i>
+                </div>
+            </div>
+            <div class="flex items-end justify-between gap-3">
+                <div class="flex flex-col gap-0.5">
+                    <span id="metric-volume" class="text-2xl font-extrabold tracking-tight text-white">₺485.200</span>
+                    <span class="text-[10px] font-bold text-emerald-400 bg-emerald-400/10 py-0.5 px-2 rounded-full w-fit">+18.4% Yükseliş</span>
+                </div>
+                <!-- Sparkline Canvas -->
+                <div class="w-20 h-10">
+                    <canvas id="sparkline-volume"></canvas>
+                </div>
+            </div>
+        </article>
+
+        <!-- Card 2: AKTİF HESAP -->
+        <article class="glass-card glass-card-hover p-5 rounded-2xl flex flex-col justify-between gap-4 border border-white/5 relative overflow-hidden group">
+            <div class="absolute -right-6 -top-6 w-24 h-24 bg-purple-500/5 rounded-full blur-xl group-hover:bg-purple-500/10 transition-colors"></div>
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold text-slate-400 tracking-wider">AKTİF HESAP</span>
+                <div class="w-8.5 h-8.5 rounded-xl flex items-center justify-center bg-purple-500/10 border border-purple-500/20 shadow-[0_0_12px_rgba(168,85,247,0.15)] text-purple-400">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                </div>
+            </div>
+            <div class="flex items-end justify-between gap-3">
+                <div class="flex flex-col gap-0.5">
+                    <span id="metric-accounts" class="text-2xl font-extrabold tracking-tight text-white">3,492</span>
+                    <span class="text-[10px] font-bold text-purple-400 bg-purple-400/10 py-0.5 px-2 rounded-full w-fit">142 Yeni</span>
+                </div>
+                <!-- Sparkline Canvas -->
+                <div class="w-20 h-10">
+                    <canvas id="sparkline-accounts"></canvas>
+                </div>
+            </div>
+        </article>
+
+        <!-- Card 3: SUNUCU YÜKÜ -->
+        <article class="glass-card glass-card-hover p-5 rounded-2xl flex flex-col justify-between gap-4 border border-white/5 relative overflow-hidden group">
+            <div class="absolute -right-6 -top-6 w-24 h-24 bg-rose-500/5 rounded-full blur-xl group-hover:bg-rose-500/10 transition-colors"></div>
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold text-slate-400 tracking-wider">SUNUCU YÜKÜ</span>
+                <div class="w-8.5 h-8.5 rounded-xl flex items-center justify-center bg-rose-500/10 border border-rose-500/20 shadow-[0_0_12px_rgba(244,63,94,0.15)] text-rose-400">
+                    <i data-lucide="cpu" class="w-4 h-4"></i>
+                </div>
+            </div>
+            <div class="flex flex-col gap-2.5">
+                <div class="flex justify-between items-baseline">
+                    <span id="metric-cpu" class="text-2xl font-extrabold tracking-tight text-white">%42.8</span>
+                    <span class="text-[9px] font-semibold text-slate-400">4 Cores Active</span>
+                </div>
+                <div class="w-full bg-[#1e293b]/60 h-2 rounded-full overflow-hidden p-[1px] border border-white/5">
+                    <div id="metric-cpu-bar" class="h-full rounded-full bg-gradient-to-r from-rose-500 to-red-500 shadow-[0_0_10px_rgba(244,63,94,0.5)] transition-all duration-300" style="width: 42.8%;"></div>
+                </div>
+            </div>
+        </article>
+
+        <!-- Card 4: GÜVENLİK TEHDİDİ -->
+        <article class="glass-card glass-card-hover p-5 rounded-2xl flex flex-col justify-between gap-4 border border-white/5 relative overflow-hidden group">
+            <div class="absolute -right-6 -top-6 w-24 h-24 bg-emerald-500/5 rounded-full blur-xl group-hover:bg-emerald-500/10 transition-colors"></div>
+            <div class="flex items-center justify-between">
+                <span class="text-[10px] font-bold text-slate-400 tracking-wider">TEHDİT SEVİYESİ</span>
+                <div class="w-8.5 h-8.5 rounded-xl flex items-center justify-center bg-emerald-500/10 border border-emerald-500/20 shadow-[0_0_12px_rgba(16,185,129,0.15)] text-emerald-400">
+                    <i data-lucide="shield-alert" class="w-4 h-4"></i>
+                </div>
+            </div>
+            <div class="flex items-end justify-between gap-3">
+                <div class="flex flex-col gap-0.5">
+                    <span id="metric-threat" class="text-2xl font-extrabold tracking-tight text-white">2 ALARM</span>
+                    <span class="text-[10px] font-bold text-amber-400 bg-amber-400/10 py-0.5 px-2 rounded-full w-fit" id="threat-badge-status">İnceleme Gerekli</span>
+                </div>
+                <!-- Sparkline Canvas -->
+                <div class="w-20 h-10">
+                    <canvas id="sparkline-threat"></canvas>
+                </div>
+            </div>
+        </article>
+    </section>
+
+    <!-- Main Chart Area & Global Server Topology Map Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Left: Telemetry chart (2 Cols) -->
+        <div class="lg:col-span-2 glass-card p-6 rounded-2xl border border-white/5 flex flex-col justify-between h-[380px] lg:h-auto">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h3 class="text-lg font-bold tracking-wide">Ağ Veri Akışı (Canlı Telemetry)</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Anlık işlem akış frekansı ve veri transfer oranları</p>
+                </div>
+                <div class="flex items-center gap-1.5 text-xs font-bold text-slate-400 bg-black/25 py-1.5 px-2.5 rounded-xl border border-white/5">
+                    <span class="w-2 h-2 rounded-full bg-accent animate-ping"></span> Live updates
+                </div>
+            </div>
+            <div class="flex-1 min-h-0 relative">
+                <canvas id="mainChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Right: Dynamic Vector Global Map (1 Col) -->
+        <div class="glass-card p-5 rounded-2xl border border-white/5 flex flex-col justify-between h-[380px] lg:h-auto relative overflow-hidden group">
+            <div class="border-b border-white/5 pb-3">
+                <h3 class="text-sm font-bold text-slate-200 uppercase tracking-wider">Küresel Sunucu Düğümleri</h3>
+                <p class="text-[10px] text-slate-400 mt-0.5">Aktif sunucuların küresel konumu ve canlı ping veri akışları.</p>
+            </div>
+            <div class="flex-1 relative min-h-0 rounded-xl overflow-hidden bg-black/35 border border-white/5 my-3 flex items-center justify-center">
+                <canvas id="nodeMapCanvas" class="w-full h-full absolute inset-0"></canvas>
+            </div>
+            <div class="flex justify-between items-center text-[10px] text-slate-400 font-bold border-t border-white/5 pt-2">
+                <span>Düğüm Bağlantıları: <strong class="text-accent" id="map-active-paths">Yükleniyor...</strong></span>
+                <span class="text-emerald-400 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Kararlı Bağlantı</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Live Nodes Status Grid & Intrusion Detection Alerts Panel -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Left: Systems Nodes Load & Firewall IDS Alerts (2 Cols) -->
+        <div class="lg:col-span-2 flex flex-col gap-6">
+            
+            <!-- Nodes Status -->
+            <div class="glass-card p-5 rounded-2xl border border-white/5 flex flex-col gap-4">
+                <h4 class="text-xs font-bold tracking-wider text-slate-400 uppercase">SİSTEM KÜME DÜĞÜMLERİ</h4>
+                <div class="flex flex-col gap-3">
+                    <div class="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.01] border border-white/5 hover:bg-white/[0.03] transition-colors">
+                        <div class="flex items-center gap-3">
+                            <div class="w-2 h-2 rounded-full bg-accent shadow-[0_0_8px_var(--accent-color)] animate-pulse"></div>
+                            <span class="text-sm font-semibold">Nexus-Node-Main (Avrupa-1)</span>
+                        </div>
+                        <div class="flex items-center gap-4 text-xs font-medium">
+                            <span class="text-slate-400">Gecikme: <strong class="text-slate-200">12ms</strong></span>
+                            <span class="text-slate-400">CPU: <strong id="node-main-cpu" class="text-slate-200">28.4%</strong></span>
+                            <span class="text-emerald-400">ONLINE</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.01] border border-white/5 hover:bg-white/[0.03] transition-colors">
+                        <div class="flex items-center gap-3">
+                            <div class="w-2 h-2 rounded-full bg-accent shadow-[0_0_8px_var(--accent-color)] animate-pulse"></div>
+                            <span class="text-sm font-semibold">Nexus-Node-Backup (Asya-Pasifik)</span>
+                        </div>
+                        <div class="flex items-center gap-4 text-xs font-medium">
+                            <span class="text-slate-400">Gecikme: <strong class="text-slate-200">18ms</strong></span>
+                            <span class="text-slate-400">CPU: <strong id="node-backup-cpu" class="text-slate-200">14.1%</strong></span>
+                            <span class="text-emerald-400">ONLINE</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.01] border border-white/5 hover:bg-white/[0.03] transition-colors">
+                        <div class="flex items-center gap-3">
+                            <div class="w-2 h-2 rounded-full bg-purple-400 shadow-[0_0_8px_#c084fc] animate-pulse"></div>
+                            <span class="text-sm font-semibold">Nexus-DB-Cluster (Veritabanı)</span>
+                        </div>
+                        <div class="flex items-center gap-4 text-xs font-medium">
+                            <span class="text-slate-400">Gecikme: <strong class="text-slate-200">6ms</strong></span>
+                            <span class="text-slate-400">CPU: <strong id="node-db-cpu" class="text-slate-200">62.8%</strong></span>
+                            <span class="text-purple-400">REPLICATING</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Firewall Alert Panel -->
+            <div class="glass-card p-5 rounded-2xl border border-white/5 flex flex-col gap-4">
+                <div class="flex justify-between items-center border-b border-white/5 pb-2">
+                    <h4 class="text-xs font-bold tracking-wider text-slate-400 uppercase">GÜVENLİK DUVARI HEDEF SALDIRI ALARMLARI (IDS)</h4>
+                    <span class="text-[9px] font-bold text-rose-500 animate-pulse flex items-center gap-1"><span class="w-1.5 h-1.5 bg-rose-500 rounded-full"></span> AKTİF TARAMA</span>
+                </div>
+                <div class="flex flex-col gap-3" id="firewall-threats-container">
+                    <!-- Loaded dynamically -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right: Live System Events & IP Blacklist Column (1 Col) -->
+        <div class="flex flex-col gap-6">
+            
+            <!-- Live Transactions Stream -->
+            <div class="glass-card p-5 rounded-2xl border border-white/5 flex flex-col gap-3.5 h-[280px]">
+                <div class="flex justify-between items-center border-b border-white/5 pb-2">
+                    <h4 class="text-xs font-bold tracking-wider text-slate-400 uppercase">ANLIK OYUN & İŞLEM AKIŞI</h4>
+                    <span class="text-[9px] bg-accent-soft text-accent py-0.5 px-2 rounded-full font-bold">CANLI FEED</span>
+                </div>
+                <div id="live-transactions-feed" class="flex-1 overflow-y-auto pr-1 flex flex-col gap-2 font-mono text-[10px]">
+                    <!-- Feed rows -->
+                </div>
+            </div>
+
+            <!-- IP Blacklist Panel -->
+            <div class="glass-card p-5 rounded-2xl border border-white/5 flex flex-col gap-3.5 h-[270px]">
+                <div class="border-b border-white/5 pb-2">
+                    <h4 class="text-xs font-bold tracking-wider text-slate-400 uppercase">GÜVENLİ KARA LİSTE VERİTABANI</h4>
+                </div>
+                <div id="blacklist-ips-container" class="flex-1 overflow-y-auto pr-1 flex flex-col gap-2 font-mono text-[10px]">
+                    <!-- Blocked IPs lists -->
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- INJECT CORE SCRIPT -->
+    <script src="common.js"></script>
+
+    <!-- REAL-TIME CONTROLLER -->
+    <script>
+        const clients = getDB('nexus_customers');
+        document.getElementById('metric-accounts').textContent = clients.length.toLocaleString('tr-TR');
+
+        const settings = getDB('nexus_settings');
+        let refreshRate = settings.refreshRate;
+
+        // --- 1. SPARKLINE PLOTTERS ---
+        function drawSparkline(canvasId, dataPoints, color) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            ctx.clearRect(0, 0, width, height);
+            ctx.beginPath();
+            
+            const max = Math.max(...dataPoints) || 1;
+            const min = Math.min(...dataPoints) || 0;
+            const range = max - min || 1;
+
+            dataPoints.forEach((val, idx) => {
+                const x = (idx / (dataPoints.length - 1)) * width;
+                const y = height - ((val - min) / range) * (height - 6) - 3;
+                if (idx === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            });
+
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.shadowBlur = 4;
+            ctx.shadowColor = color;
+            ctx.stroke();
+        }
+
+        const volSpark = [10, 15, 12, 18, 22, 19, 24, 30, 28, 35];
+        const accSpark = [5, 6, 6, 8, 7, 9, 10, 12, 11, 14];
+        const threatSpark = [0, 2, 1, 3, 2, 1, 2, 3, 2, 2];
+
+        const activeColor = themePresets[settings.theme].color;
+        drawSparkline('sparkline-volume', volSpark, activeColor);
+        drawSparkline('sparkline-accounts', accSpark, '#c084fc');
+        drawSparkline('sparkline-threat', threatSpark, '#fb7185');
+
+        // --- 2. REAL-TIME SCROLLING MAIN CHART ---
+        const mainLabels = [];
+        const mainDataPoints = [];
+        for(let i=12; i>=0; i--) {
+            const time = new Date(Date.now() - i * 5000);
+            mainLabels.push(time.toLocaleTimeString('tr-TR', { hour12:false }).substring(3,8));
+            mainDataPoints.push(Math.floor(Math.random() * 80 + 100));
+        }
+
+        const mainCtx = document.getElementById('mainChart').getContext('2d');
+        const fillGrad = mainCtx.createLinearGradient(0, 0, 0, 280);
+        fillGrad.addColorStop(0, `${activeColor}35`);
+        fillGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+        window.myLineChart = new Chart(mainCtx, {
+            type: 'line',
+            data: {
+                labels: mainLabels,
+                datasets: [{
+                    data: mainDataPoints,
+                    borderColor: activeColor,
+                    borderWidth: 3.5,
+                    tension: 0.35,
+                    fill: true,
+                    backgroundColor: fillGrad,
+                    pointBackgroundColor: activeColor,
+                    pointBorderColor: activeColor,
+                    pointBorderWidth: 1.5,
+                    pointRadius: 4.5,
+                    pointHoverRadius: 7,
+                    pointHoverBackgroundColor: activeColor,
+                    pointHoverBorderColor: activeColor
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: { duration: 400 },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: 'rgba(9, 14, 23, 0.95)',
+                        titleColor: '#f8fafc',
+                        bodyColor: '#f8fafc',
+                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderWidth: 1,
+                        padding: 10,
+                        cornerRadius: 12,
+                        backdropFilter: 'blur(8px)'
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false, drawBorder: false },
+                        ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 10 } }
+                    },
+                    y: {
+                        grid: { color: 'rgba(255, 255, 255, 0.04)', drawBorder: false },
+                        ticks: {
+                            color: '#94a3b8',
+                            font: { family: 'Plus Jakarta Sans', size: 10 },
+                            callback: function(value) { return value + ' kb/s'; }
+                        }
+                    }
+                }
+            }
+        });
+
+        // --- 3. LIVE TRANSACTIONS FEED SIMULATOR ---
+        const feedScreen = document.getElementById('live-transactions-feed');
+        const feedNames = ["Ebru Y.", "Serhildan Y.", "Asya D.", "Merve A.", "Barış K.", "Can Y."];
+        const feedEvents = [
+            { text: "authorized successfully on Node-Main", color: "text-slate-300" },
+            { text: "processed transaction of ₺[VOLUME] via Node-Main", color: "text-emerald-400" },
+            { text: "dispatched webhook event to client endpoint", color: "text-accent" },
+            { text: "allocated DB read cursor. Latency: [MS]ms", color: "text-purple-400" }
+        ];
+
+        function addFeedRow() {
+            if (!feedScreen) return;
+            const randName = feedNames[Math.floor(Math.random() * feedNames.length)];
+            const randEv = feedEvents[Math.floor(Math.random() * feedEvents.length)];
+            const timeStr = new Date().toLocaleTimeString('tr-TR', { hour12: false });
+            
+            let finalMsg = randEv.text
+                .replace('[VOLUME]', (Math.random() * 4000 + 500).toFixed(0))
+                .replace('[MS]', (Math.random() * 15 + 4).toFixed(0));
+
+            const p = document.createElement('p');
+            p.className = `${randEv.color} py-0.5 border-b border-white/[0.02] flex justify-between`;
+            p.innerHTML = `
+                <span><strong class="text-slate-200">${randName}</strong> ${finalMsg}</span>
+                <span class="text-slate-500 font-bold">${timeStr}</span>
+            `;
+
+            feedScreen.appendChild(p);
+            feedScreen.scrollTop = feedScreen.scrollHeight;
+
+            if (feedScreen.children.length > 20) {
+                feedScreen.children[0].remove();
+            }
+        }
+        for(let i=0; i<4; i++) { addFeedRow(); }
+
+        // --- 4. WORLD MAP CANVAS TOPOLOGY ---
+        const mapCanvas = document.getElementById('nodeMapCanvas');
+        const mapCtx = mapCanvas.getContext('2d');
+
+        const mapNodes = [
+            { name: "New York", xPct: 0.20, yPct: 0.40, latency: "32ms", pulse: 0 },
+            { name: "London", xPct: 0.45, yPct: 0.32, latency: "12ms", pulse: 4.5 },
+            { name: "Istanbul", xPct: 0.56, yPct: 0.44, latency: "6ms", pulse: 2.2 },
+            { name: "Tokyo", xPct: 0.85, yPct: 0.38, latency: "24ms", pulse: 1.5 }
+        ];
+
+        document.getElementById('map-active-paths').textContent = "4 / 4 Kanallar Açık";
+
+        function adjustCanvasSize() {
+            mapCanvas.width = mapCanvas.parentElement.clientWidth;
+            mapCanvas.height = mapCanvas.parentElement.clientHeight;
+        }
+
+        function drawBackgroundGrid(w, h) {
+            mapCtx.strokeStyle = 'rgba(255, 255, 255, 0.02)';
+            mapCtx.lineWidth = 1;
+            const size = 15;
+            for(let x=0; x<w; x+=size) {
+                for(let y=0; y<h; y+=size) {
+                    mapCtx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+                    mapCtx.fillRect(x, y, 1, 1);
+                }
+            }
+        }
+
+        let animationFrameId;
+        let packageProgress = 0;
+        
+        function animateMap() {
+            const w = mapCanvas.width;
+            const h = mapCanvas.height;
+            
+            mapCtx.clearRect(0, 0, w, h);
+            drawBackgroundGrid(w, h);
+
+            const activeColor = themePresets[getDB('nexus_settings').theme].color;
+
+            // Connection lines
+            for(let i=0; i<mapNodes.length; i++) {
+                const nodeA = mapNodes[i];
+                const nodeB = mapNodes[(i + 1) % mapNodes.length];
+                
+                const ax = nodeA.xPct * w;
+                const ay = nodeA.yPct * h;
+                const bx = nodeB.xPct * w;
+                const by = nodeB.yPct * h;
+
+                mapCtx.beginPath();
+                mapCtx.moveTo(ax, ay);
+                
+                const cx = (ax + bx) / 2;
+                const cy = (ay + by) / 2 - 35;
+                mapCtx.quadraticCurveTo(cx, cy, bx, by);
+                
+                mapCtx.strokeStyle = `${activeColor}18`;
+                mapCtx.lineWidth = 1.5;
+                mapCtx.stroke();
+
+                // Sliding dots package
+                const t = (packageProgress + (i * 0.25)) % 1.0;
+                const px = (1 - t) * (1 - t) * ax + 2 * (1 - t) * t * cx + t * t * bx;
+                const py = (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * cy + t * t * by;
+
+                mapCtx.beginPath();
+                mapCtx.arc(px, py, 3, 0, Math.PI * 2);
+                mapCtx.fillStyle = activeColor;
+                mapCtx.shadowBlur = 8;
+                mapCtx.shadowColor = activeColor;
+                mapCtx.fill();
+                mapCtx.shadowBlur = 0;
+            }
+
+            packageProgress += 0.003;
+
+            // Pulsing Node centers
+            mapNodes.forEach(n => {
+                const x = n.xPct * w;
+                const y = n.yPct * h;
+
+                n.pulse += 0.1;
+                if (n.pulse > 18) n.pulse = 0;
+
+                mapCtx.beginPath();
+                mapCtx.arc(x, y, n.pulse, 0, Math.PI * 2);
+                mapCtx.strokeStyle = `${activeColor}${Math.max(0, 1 - (n.pulse / 18))}`;
+                mapCtx.lineWidth = 1;
+                mapCtx.stroke();
+
+                mapCtx.beginPath();
+                mapCtx.arc(x, y, 4.5, 0, Math.PI * 2);
+                mapCtx.fillStyle = activeColor;
+                mapCtx.shadowBlur = 8;
+                mapCtx.shadowColor = activeColor;
+                mapCtx.fill();
+                mapCtx.shadowBlur = 0;
+
+                mapCtx.font = "bold 9px Plus Jakarta Sans";
+                mapCtx.fillStyle = "#ffffff";
+                mapCtx.fillText(n.name, x - 20, y - 12);
+                
+                mapCtx.font = "font-mono 8px Plus Jakarta Sans";
+                mapCtx.fillStyle = "#94a3b8";
+                mapCtx.fillText(n.latency, x - 12, y + 16);
+            });
+
+            animationFrameId = requestAnimationFrame(animateMap);
+        }
+
+        adjustCanvasSize();
+        animateMap();
+
+        // --- 5. FIREWALL IDS ALERTS & BLACKLIST RENDERERS ---
+        function renderFirewallThreats() {
+            const threats = getDB('nexus_threats');
+            const container = document.getElementById('firewall-threats-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            let alertCount = 0;
+
+            threats.forEach((t, idx) => {
+                const isAlert = t.status === 'Alert';
+                if (isAlert) alertCount++;
+                
+                const scoreColor = t.score > 90 ? 'text-rose-500 font-black' : 'text-amber-400 font-bold';
+                const statusBadge = isAlert
+                    ? `<span class="px-2 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/10 text-[9px] font-bold text-rose-400 animate-pulse">IDS ALERT</span>`
+                    : `<span class="px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/10 text-[9px] font-bold text-emerald-400">BLOCKED</span>`;
+
+                const actionButton = isAlert
+                    ? `<button onclick="blacklistAttackingIP(${idx})" class="text-[9px] font-bold py-1.5 px-3 rounded-lg bg-rose-500 text-white hover:bg-rose-600 transition-colors">IP ENGELLE</button>`
+                    : `<span class="text-xs text-slate-500 font-bold font-mono">ENGEL ETKİN</span>`;
+
+                const div = document.createElement('div');
+                div.className = "flex items-center justify-between p-3.5 rounded-xl bg-white/[0.01] border border-white/5 hover:bg-white/[0.02] transition-all gap-4";
+                div.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg flex items-center justify-center ${isAlert ? 'bg-rose-500/10 text-rose-400' : 'bg-slate-500/10 text-slate-500'}">
+                            <i data-lucide="${isAlert ? 'shield-alert' : 'shield-check'}" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-slate-200">${t.ip}</span>
+                                ${statusBadge}
+                            </div>
+                            <p class="text-[10px] text-slate-400 mt-0.5">${t.type} -> <strong class="text-slate-300 font-mono">${t.target}</strong></p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-5">
+                        <span class="text-xs ${scoreColor} font-mono">%${t.score}</span>
+                        <span class="text-[10px] text-slate-500 font-medium hidden sm:inline">${t.time}</span>
+                        ${actionButton}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+
+            // Update Threat metric card dynamically
+            const metricThreat = document.getElementById('metric-threat');
+            const badgeStatus = document.getElementById('threat-badge-status');
+            if (metricThreat && badgeStatus) {
+                if (alertCount === 0) {
+                    metricThreat.textContent = "SIFIR (0)";
+                    badgeStatus.textContent = "Sistem Kararlı";
+                    badgeStatus.className = "text-[10px] font-bold text-emerald-400 bg-emerald-400/10 py-0.5 px-2 rounded-full w-fit";
+                } else {
+                    metricThreat.textContent = `${alertCount} ALARM`;
+                    badgeStatus.textContent = "İnceleme Gerekli";
+                    badgeStatus.className = "text-[10px] font-bold text-amber-400 bg-amber-400/10 py-0.5 px-2 rounded-full w-fit";
+                }
+            }
+            lucide.createIcons();
+        }
+
+        function renderBlacklistDatabase() {
+            const list = getDB('nexus_blacklist');
+            const container = document.getElementById('blacklist-ips-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (list.length === 0) {
+                container.innerHTML = `<p class="text-[10px] text-slate-500 text-center py-4">Kara liste boş.</p>`;
+                return;
+            }
+
+            list.forEach(item => {
+                const p = document.createElement('p');
+                p.className = "py-1.5 border-b border-white/[0.02] flex justify-between items-center text-rose-400 font-mono text-[9px]";
+                p.innerHTML = `
+                    <span>🚨 [BLOCKED] IP: <strong class="text-slate-200 font-bold">${item.ip}</strong> - ${item.reason}</span>
+                    <span class="text-slate-500 font-bold">${item.date}</span>
+                `;
+                container.appendChild(p);
+            });
+        }
+
+        function blacklistAttackingIP(idx) {
+            const threats = getDB('nexus_threats');
+            const blacklist = getDB('nexus_blacklist');
+            const target = threats[idx];
+
+            if (confirm(`"${target.ip}" IP adresini tamamen engellemek istiyor musunuz? Düğüm bağlantıları kesilecektir.`)) {
+                // Update threat state
+                target.status = 'Blocked';
+                saveDB('nexus_threats', threats);
+
+                // Add to blacklist database
+                const today = new Date().toLocaleDateString('tr-TR');
+                blacklist.unshift({ ip: target.ip, reason: target.type, date: today });
+                saveDB('nexus_blacklist', blacklist);
+
+                // Re-render
+                renderFirewallThreats();
+                renderBlacklistDatabase();
+
+                showToast(`IP adresi engellendi: ${target.ip}`, "error");
+                pushNotification("Güvenlik Duvarı Engeli", `${target.ip} adresi sistem genelinde engellendi.`, "error");
+                
+                // Voice Speech Warn alert
+                speakSystem(`Dikkat! İ P adresi ${target.ip.split('.').join(' ')} kara listeye alınarak kalıcı olarak engellendi.`);
+            }
+        }
+
+        // --- 6. REAL-TIME UPDATES INTERVAL ENGINE ---
+        let telemetryInterval = null;
+        function runTelemetry() {
+            if (telemetryInterval) clearInterval(telemetryInterval);
+            if (refreshRate === 'manual') return;
+
+            telemetryInterval = setInterval(() => {
+                // Fluctuate CPU
+                const cpuVal = (Math.random() * 25 + 30).toFixed(1);
+                document.getElementById('metric-cpu').textContent = `%${cpuVal}`;
+                document.getElementById('metric-cpu-bar').style.width = `${cpuVal}%`;
+
+                // Update server nodes
+                document.getElementById('node-main-cpu').textContent = `${(Math.random() * 10 + 24).toFixed(1)}%`;
+                document.getElementById('node-backup-cpu').textContent = `${(Math.random() * 6 + 12).toFixed(1)}%`;
+                document.getElementById('node-db-cpu').textContent = `${(Math.random() * 15 + 50).toFixed(1)}%`;
+
+                // Increment volume ticks
+                const currentVolText = document.getElementById('metric-volume').textContent.replace('₺','').replace('.','');
+                let curVol = parseInt(currentVolText) + Math.floor(Math.random() * 1500 + 200);
+                document.getElementById('metric-volume').textContent = '₺' + curVol.toLocaleString('tr-TR');
+
+                // Dynamic updates on sliding line chart
+                const timeString = new Date().toLocaleTimeString('tr-TR', { hour12: false }).substring(3,8);
+                const kbps = Math.floor(Math.random() * 70 + 120);
+                
+                window.myLineChart.data.labels.push(timeString);
+                window.myLineChart.data.datasets[0].data.push(kbps);
+                if (window.myLineChart.data.labels.length > 12) {
+                    window.myLineChart.data.labels.shift();
+                    window.myLineChart.data.datasets[0].data.shift();
+                }
+                window.myLineChart.update('active');
+
+                // Add feed row
+                addFeedRow();
+
+                // Fluctuate Sparklines
+                volSpark.push(Math.floor(Math.random() * 15 + 20));
+                volSpark.shift();
+                drawSparkline('sparkline-volume', volSpark, activeColor);
+                
+                accSpark.push(Math.floor(Math.random() * 6 + 9));
+                accSpark.shift();
+                drawSparkline('sparkline-accounts', accSpark, '#c084fc');
+
+                // Fluctuate map latencies
+                mapNodes.forEach(n => {
+                    const rawLat = parseInt(n.latency.replace('ms',''));
+                    const diff = Math.floor(Math.random() * 5 - 2);
+                    n.latency = Math.max(2, rawLat + diff) + 'ms';
+                });
+
+            }, 3000);
+        }
+        
+        // Initial setup
+        renderFirewallThreats();
+        renderBlacklistDatabase();
+        runTelemetry();
+    </script>
+</body>
+</html>

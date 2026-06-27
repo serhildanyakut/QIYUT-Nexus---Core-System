@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QIYUT Nexus - Sistem Ayarları</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        navy: { 950: '#090e17' }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-[#090e17] text-slate-100 min-h-screen relative overflow-hidden select-none">
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        
+        <!-- Left: Theme selector & 2FA OTP Token Simulator -->
+        <div class="flex flex-col gap-6">
+            <!-- Theme select -->
+            <div class="glass-card p-5 rounded-2xl border border-white/5 flex flex-col gap-4">
+                <div class="border-b border-white/5 pb-2">
+                    <h3 class="text-sm font-bold text-slate-200">Panel Renk Teması Seçimi</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Siberpunk neon vurgu rengini kişiselleştirin.</p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 mt-1">
+                    <!-- Cyberpunk Cyan -->
+                    <button onclick="setThemeAccent('cyan')" id="theme-btn-cyan" class="p-4 rounded-xl border border-white/5 bg-white/[0.01] hover:bg-white/[0.03] transition-all flex flex-col items-center gap-2 group">
+                        <span class="w-8 h-8 rounded-full bg-[#00f2fe] shadow-[0_0_12px_rgba(0,242,254,0.6)]"></span>
+                        <span class="text-xs font-bold text-slate-300 group-hover:text-white">Cyberpunk Neon</span>
+                    </button>
+                    <!-- Midnight Obsidian Gold -->
+                    <button onclick="setThemeAccent('purple')" id="theme-btn-purple" class="p-4 rounded-xl border border-white/5 bg-white/[0.01] hover:bg-white/[0.03] transition-all flex flex-col items-center gap-2 group">
+                        <span class="w-8 h-8 rounded-full bg-[#fbbf24] shadow-[0_0_12px_rgba(251,191,36,0.6)]"></span>
+                        <span class="text-xs font-bold text-slate-300 group-hover:text-white">Midnight Obsidian</span>
+                    </button>
+                    <!-- Frost Aurora Teal -->
+                    <button onclick="setThemeAccent('pink')" id="theme-btn-pink" class="p-4 rounded-xl border border-white/5 bg-white/[0.01] hover:bg-white/[0.03] transition-all flex flex-col items-center gap-2 group">
+                        <span class="w-8 h-8 rounded-full bg-[#38bdf8] shadow-[0_0_12px_rgba(56,189,248,0.6)]"></span>
+                        <span class="text-xs font-bold text-slate-300 group-hover:text-white">Frost Aurora</span>
+                    </button>
+                    <!-- Toxic Green -->
+                    <button onclick="setThemeAccent('green')" id="theme-btn-green" class="p-4 rounded-xl border border-white/5 bg-white/[0.01] hover:bg-white/[0.03] transition-all flex flex-col items-center gap-2 group">
+                        <span class="w-8 h-8 rounded-full bg-[#22c55e] shadow-[0_0_12px_rgba(34,197,94,0.6)]"></span>
+                        <span class="text-xs font-bold text-slate-300 group-hover:text-white">Toxic Wasteland</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Two-Factor Authentication OTP Simulator -->
+            <div class="glass-card p-5 rounded-2xl border border-white/5 flex flex-col gap-4">
+                <div class="border-b border-white/5 pb-2">
+                    <h3 class="text-sm font-bold text-slate-200">İki Faktörlü Doğrulama (2FA)</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Yönetici yetkilendirmesi için dinamik OTP geçici kod simülatörü.</p>
+                </div>
+                
+                <div class="flex items-center justify-between p-4 bg-white/[0.01] border border-white/5 rounded-2xl gap-5">
+                    <div class="flex flex-col gap-1">
+                        <span class="text-[9px] font-bold text-slate-500 tracking-wider">TEK SEFERLİK ŞİFRE (OTP)</span>
+                        <span id="otp-code" class="text-2xl font-black text-white tracking-widest font-mono">000 000</span>
+                    </div>
+
+                    <!-- Countdown Circle -->
+                    <div class="relative flex items-center justify-center">
+                        <svg class="w-12 h-12 transform -rotate-90">
+                            <circle cx="24" cy="24" r="20" stroke="rgba(255,255,255,0.03)" stroke-width="4.5" fill="transparent"/>
+                            <circle id="otp-timer-circle" cx="24" cy="24" r="20" stroke="var(--accent-color)" stroke-width="4.5" fill="transparent"
+                                    stroke-dasharray="125.6" stroke-dashoffset="0" stroke-linecap="round"/>
+                        </svg>
+                        <span id="otp-timer-text" class="absolute font-mono font-bold text-xs text-slate-300">30</span>
+                    </div>
+                </div>
+                <button onclick="copyOTP()" class="py-2.5 rounded-xl border border-accent/20 hover:bg-accent-soft text-accent text-xs font-bold transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="copy" class="w-4 h-4"></i>
+                    <span>Kodu Panoya Kopyala</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Right: Global configurations & Policy configurations -->
+        <div class="flex flex-col gap-6">
+            <!-- Systems configs -->
+            <div class="glass-card p-5 rounded-2xl border border-white/5 flex flex-col justify-between gap-5">
+                <div class="flex flex-col gap-4">
+                    <div class="border-b border-white/5 pb-2">
+                        <h3 class="text-sm font-bold text-slate-200">Global Sistem Durumu & Metrikler</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Trafik akış kapılarını ve sesli bildirimleri yönetin.</p>
+                    </div>
+
+                    <!-- Maintenance Mode -->
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-white/[0.01] border border-white/5">
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold text-slate-200">Sistem Bakım Modu (Striped Block)</span>
+                            <span class="text-[9px] text-slate-400 mt-0.5">Aktif edildiğinde tüm arayüz geçişleri kilitlenir.</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="setting-maintenance-mode" onchange="toggleMaintenanceMode(this.checked)" class="sr-only peer">
+                            <div class="w-9 h-5 bg-[#1e293b] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-300 after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-rose-500"></div>
+                        </label>
+                    </div>
+
+                    <!-- Audio sound FX Web Audio API -->
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-white/[0.01] border border-white/5">
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold text-slate-200">Sci-Fi Ses Efektleri (Web Audio API)</span>
+                            <span class="text-[9px] text-slate-400 mt-0.5">Buton tıklamalarında ve bildirimlerde sentezlenmiş sesler oynatır.</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="setting-sound-fx" onchange="toggleSoundFX(this.checked)" class="sr-only peer">
+                            <div class="w-9 h-5 bg-[#1e293b] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-300 after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent"></div>
+                        </label>
+                    </div>
+
+                    <!-- Voice Synthesis TTS -->
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-white/[0.01] border border-white/5">
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold text-slate-200">Sesli Bildirim Okuyucu (TTS)</span>
+                            <span class="text-[9px] text-slate-400 mt-0.5">Sistem olaylarını Türkçe olarak sesli okur.</span>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="setting-voice-speech" onchange="toggleVoiceSpeech(this.checked)" class="sr-only peer">
+                            <div class="w-9 h-5 bg-[#1e293b] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-slate-300 after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent"></div>
+                        </label>
+                    </div>
+
+                    <!-- Refresh rate -->
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-white/[0.01] border border-white/5">
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold text-slate-200">Metrik Telemetry Güncelleme Hızı</span>
+                            <span class="text-[9px] text-slate-400 mt-0.5">Ana dashboard verilerinin yenilenme frekansı.</span>
+                        </div>
+                        <select id="setting-refresh-rate" onchange="changeRefreshRate(this.value)" class="bg-[#0c1220] text-xs font-bold border border-white/10 rounded-lg p-1.5 text-slate-300 outline-none focus:border-accent">
+                            <option value="2000">2 Saniye</option>
+                            <option value="5000">5 Saniye</option>
+                            <option value="10000">10 Saniye</option>
+                            <option value="manual">Yalnızca Manuel</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Global Security Level Policies -->
+            <div class="glass-card p-5 rounded-2xl border border-white/5 flex flex-col gap-4">
+                <div class="border-b border-white/5 pb-2">
+                    <h3 class="text-sm font-bold text-slate-200">Güvenlik Politikası Protokolleri</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Sistem geneli güvenlik eşiğini ve rate limiter kurallarını belirleyin.</p>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <div class="flex items-center justify-between p-3 rounded-xl bg-white/[0.01] border border-white/5">
+                        <div class="flex flex-col">
+                            <span class="text-xs font-bold text-slate-200">Güvenlik Seviyesi (Level)</span>
+                            <span class="text-[9px] text-slate-400 mt-0.5">Rate limiter ve SSL katılık oranlarını değiştirir.</span>
+                        </div>
+                        <select id="setting-security-level" onchange="changeSecurityLevel(this.value)" class="bg-[#0c1220] text-xs font-bold border border-white/10 rounded-lg p-1.5 text-slate-300 outline-none focus:border-accent">
+                            <option value="Standard">Standart (Standard)</option>
+                            <option value="Strict">Sıkı Koruma (Strict)</option>
+                            <option value="Paranoid">Paranoyak Eşik (Paranoid)</option>
+                        </select>
+                    </div>
+
+                    <!-- Hard Format Reset -->
+                    <button onclick="factoryResetDatabase()" class="w-full py-2.5 rounded-xl border border-rose-500/25 hover:bg-rose-500/10 text-rose-400 text-xs font-bold transition-all mt-2">
+                        Tüm Veritabanını Sıfırla (Fabrika Ayarları)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- INJECT SHARED SCRIPT -->
+    <script src="common.js"></script>
+
+    <!-- SETTINGS CONTROLLER -->
+    <script>
+        function loadSettingsPage() {
+            const settings = getDB('nexus_settings');
+            
+            // Toggles check
+            document.getElementById('setting-maintenance-mode').checked = settings.maintenanceMode;
+            document.getElementById('setting-sound-fx').checked = settings.soundFX;
+            document.getElementById('setting-voice-speech').checked = settings.voiceSpeech;
+            
+            // Dropdowns configs
+            document.getElementById('setting-refresh-rate').value = settings.refreshRate;
+            document.getElementById('setting-security-level').value = settings.securityLevel || 'Strict';
+
+            applyThemeAccent(settings.theme);
+
+            // Set accent to OTP countdown circle
+            const otpCircle = document.getElementById('otp-timer-circle');
+            if (otpCircle) otpCircle.setAttribute('stroke', `var(--accent-color)`);
+        }
+
+        function setThemeAccent(colorName) {
+            const settings = getDB('nexus_settings');
+            settings.theme = colorName;
+            saveDB('nexus_settings', settings);
+            applyThemeAccent(colorName);
+            
+            document.querySelectorAll('[id^="theme-btn-"]').forEach(btn => {
+                btn.className = btn.className.replace('border-accent', 'border-white/5');
+            });
+            document.getElementById(`theme-btn-${colorName}`).className = document.getElementById(`theme-btn-${colorName}`).className.replace('border-white/5', 'border-accent');
+
+            const otpCircle = document.getElementById('otp-timer-circle');
+            if (otpCircle) otpCircle.setAttribute('stroke', `var(--accent-color)`);
+
+            showToast(`Sistem renk teması değiştirildi: ${colorName.toUpperCase()}`, "success");
+            speakSystem(`Tema ${colorName} olarak değiştirildi.`);
+        }
+
+        function toggleMaintenanceMode(isActive) {
+            const settings = getDB('nexus_settings');
+            settings.maintenanceMode = isActive;
+            saveDB('nexus_settings', settings);
+            
+            const overlay = document.getElementById('maintenance-overlay');
+            if (isActive) {
+                overlay.classList.remove('hidden');
+                showToast("Sistem bakım modu aktif edildi! Dış erişimler kilitlendi.", "warning");
+                pushNotification("Bakım Modu Devreye Girdi", "Güvenlik kapısı dış isteklere kapatıldı.", "warning");
+            } else {
+                overlay.classList.add('hidden');
+                showToast("Sistem normal operasyona döndü.", "success");
+                speakSystem("Bakım modu pasifleştirildi.");
+            }
+        }
+
+        function toggleSoundFX(isActive) {
+            const settings = getDB('nexus_settings');
+            settings.soundFX = isActive;
+            saveDB('nexus_settings', settings);
+            showToast(`Sentezlenmiş ses efektleri ${isActive ? 'AÇILDI' : 'KAPATILDI'}`, "info");
+        }
+
+        function toggleVoiceSpeech(isActive) {
+            const settings = getDB('nexus_settings');
+            settings.voiceSpeech = isActive;
+            saveDB('nexus_settings', settings);
+            
+            if (isActive) {
+                showToast("Sesli asistan anlatıcısı aktif edildi.", "success");
+                speakSystem("Sesli asistan aktif edildi. Sistem bildirimlerini seslendireceğim.");
+            } else {
+                showToast("Sesli asistan anlatıcısı kapatıldı.", "info");
+            }
+        }
+
+        function changeRefreshRate(val) {
+            const settings = getDB('nexus_settings');
+            settings.refreshRate = val;
+            saveDB('nexus_settings', settings);
+            showToast("Metrik telemetry güncelleme hızı kaydedildi.", "info");
+        }
+
+        function changeSecurityLevel(val) {
+            const settings = getDB('nexus_settings');
+            settings.securityLevel = val;
+            saveDB('nexus_settings', settings);
+            showToast(`Güvenlik politikası güncellendi: ${val.toUpperCase()}`, "success");
+            pushNotification("Güvenlik İlkesi Değişti", `Politika seviyesi ${val.toUpperCase()} olarak güncellendi.`, 'warning');
+        }
+
+        function factoryResetDatabase() {
+            if (confirm("DİKKAT: Tüm yedekler, kullanıcı kayıtları ve ayarlar silinerek varsayılan tohum verilere dönülecektir. Onaylıyor musunuz?")) {
+                localStorage.clear();
+                initDB();
+                loadSettingsPage();
+                showToast("Sistem veritabanı sıfırlandı.", "error");
+            }
+        }
+
+        // --- 2FA OTP SIMULATOR WIDGET ENGINE ---
+        let otpCountdown = 30;
+        let activeOtpCode = "000 000";
+
+        function generateMockOTP() {
+            const code = Math.floor(Math.random() * 900000 + 100000).toString();
+            activeOtpCode = code.substring(0,3) + ' ' + code.substring(3,6);
+            document.getElementById('otp-code').textContent = activeOtpCode;
+        }
+
+        function updateOTPLoop() {
+            otpCountdown--;
+            if (otpCountdown < 0) {
+                otpCountdown = 30;
+                generateMockOTP();
+                playSynthSound('success');
+            }
+
+            document.getElementById('otp-timer-text').textContent = otpCountdown;
+
+            const circle = document.getElementById('otp-timer-circle');
+            if (circle) {
+                const circumference = 2 * Math.PI * 20; // 125.6
+                const offset = circumference - (otpCountdown / 30) * circumference;
+                circle.style.strokeDashoffset = offset;
+            }
+        }
+
+        function copyOTP() {
+            const rawCode = activeOtpCode.replace(' ', '');
+            navigator.clipboard.writeText(rawCode).then(() => {
+                showToast("OTP Kod kopyalandı! Yetkilendirme için hazır.", "success");
+            }).catch(() => {
+                showToast("Kopyalama başarısız oldu.", "error");
+            });
+        }
+
+        // Run generators
+        generateMockOTP();
+        setInterval(updateOTPLoop, 1000);
+        loadSettingsPage();
+    </script>
+</body>
+</html>

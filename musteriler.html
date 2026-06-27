@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QIYUT Nexus - Müşteri Yönetimi</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        navy: { 950: '#090e17' }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-[#090e17] text-slate-100 min-h-screen relative overflow-hidden select-none">
+
+    <!-- Live Finance Rates Ticker Panel -->
+    <div class="glass-card p-3.5 rounded-2xl border border-white/5 flex items-center justify-between gap-4 text-xs font-mono font-bold flex-wrap">
+        <div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-accent animate-pulse"></span> Finansal Bilanço Pariteleri (TRY)</div>
+        <div class="flex items-center gap-6">
+            <span class="text-slate-400">USD/TRY: <strong class="text-slate-200" id="rate-usd">32.84₺</strong> <span class="text-emerald-400 text-[10px]" id="rate-usd-dir">▲</span></span>
+            <span class="text-slate-400">EUR/TRY: <strong class="text-slate-200" id="rate-eur">35.42₺</strong> <span class="text-emerald-400 text-[10px]" id="rate-eur-dir">▲</span></span>
+            <span class="text-slate-400">GBP/TRY: <strong class="text-slate-200" id="rate-gbp">41.60₺</strong> <span class="text-rose-500 text-[10px]" id="rate-gbp-dir">▼</span></span>
+            <span class="text-slate-400">BTC/USD: <strong class="text-slate-200" id="rate-btc">$64,280</strong> <span class="text-emerald-400 text-[10px]" id="rate-btc-dir">▲</span></span>
+        </div>
+    </div>
+
+    <!-- Main Grid layout: Left (70%) table, Right (30%) Support Chat Hub -->
+    <div class="grid grid-cols-1 lg:grid-cols-10 gap-6">
+        
+        <!-- Left Column: CRUD customer table (7 Cols) -->
+        <div class="lg:col-span-7 flex flex-col gap-6">
+            <!-- Header Controls & Options -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 glass-card p-4 rounded-2xl border border-white/5">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wide">Filtrele:</span>
+                    <button onclick="applyFilter('all')" id="filter-all" class="text-xs font-semibold py-1.5 px-3 rounded-xl bg-accent-soft text-accent border border-accent/20 filter-btn">Tümü</button>
+                    <button onclick="applyFilter('active')" id="filter-active" class="text-xs font-semibold py-1.5 px-3 rounded-xl text-slate-400 hover:text-slate-200 filter-btn">Aktif</button>
+                    <button onclick="applyFilter('suspended')" id="filter-suspended" class="text-xs font-semibold py-1.5 px-3 rounded-xl text-slate-400 hover:text-slate-200 filter-btn">Askıda</button>
+                    <button onclick="applyFilter('pending')" id="filter-pending" class="text-xs font-semibold py-1.5 px-3 rounded-xl text-slate-400 hover:text-slate-200 filter-btn">Beklemede</button>
+                </div>
+                
+                <div class="flex items-center gap-3">
+                    <button onclick="exportToCSV()" class="flex items-center gap-1.5 text-xs font-bold py-2.5 px-4 rounded-xl border border-white/5 hover:bg-white/5 transition-all text-slate-300">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>CSV Dışa Aktar</span>
+                    </button>
+                    <button onclick="openAddModal()" class="flex items-center gap-1.5 text-xs font-bold py-2.5 px-4 rounded-xl bg-accent text-[#090e17] transition-all hover:scale-[1.02] shadow-[0_0_15px_var(--accent-glow)] btn-neon">
+                        <i data-lucide="user-plus" class="w-4 h-4"></i>
+                        <span>Ekle</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Data Table -->
+            <div class="glass-card rounded-2xl border border-white/5 overflow-hidden">
+                <div class="overflow-x-auto w-full">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-white/5 bg-white/[0.01] text-xs font-bold text-slate-400 uppercase tracking-wider">
+                                <th class="p-4 pl-6 cursor-pointer" onclick="toggleSort('name')">Müşteri <span id="sort-icon-name" class="ml-1 text-[9px] text-accent"></span></th>
+                                <th class="p-4">Durum</th>
+                                <th class="p-4 cursor-pointer" onclick="toggleSort('volume')">Hacim <span id="sort-icon-volume" class="ml-1 text-[9px] text-accent"></span></th>
+                                <th class="p-4">Rol</th>
+                                <th class="p-4">IP Adresi</th>
+                                <th class="p-4 pr-6 text-right">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody id="crud-table-body" class="text-sm font-semibold divide-y divide-white/5">
+                            <!-- Dynamic Rows -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Table Pagination -->
+                <div class="flex items-center justify-between p-4 border-t border-white/5 bg-white/[0.01]">
+                    <span id="table-entries-count" class="text-xs text-slate-400 font-medium">Yükleniyor...</span>
+                    <div class="flex items-center gap-1">
+                        <button onclick="prevPage()" id="btn-prev" class="p-1.5 rounded-lg border border-white/5 text-slate-400 hover:text-white transition-colors disabled:opacity-30 disabled:pointer-events-none"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                        <span id="page-num-display" class="text-xs font-bold text-slate-200 px-3">1 / 1</span>
+                        <button onclick="nextPage()" id="btn-next" class="p-1.5 rounded-lg border border-white/5 text-slate-400 hover:text-white transition-colors disabled:opacity-30 disabled:pointer-events-none"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Support Chat Hub (3 Cols) -->
+        <div class="lg:col-span-3 glass-card p-5 rounded-2xl border border-white/5 flex flex-col h-[520px] lg:h-auto">
+            <div class="border-b border-white/5 pb-3 mb-3">
+                <h4 class="text-xs font-bold tracking-wider text-slate-400 uppercase">SİSTEM İÇİ DESTEK SOHBET HUB'I</h4>
+                <p class="text-[10px] text-slate-400 mt-0.5 font-medium">Müşterilerden gelen canlı teknik destek talepleri.</p>
+            </div>
+
+            <!-- Ticket selector dropdown -->
+            <div class="flex flex-col gap-1.5 mb-3 text-xs">
+                <label class="font-bold text-slate-400">Aktif Destek Talebi Seçin</label>
+                <select id="chat-ticket-select" onchange="loadActiveTicket(this.value)" class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-300 font-semibold">
+                    <!-- Filled dynamically -->
+                </select>
+            </div>
+
+            <!-- Chat screen area -->
+            <div id="chat-messages-container" class="flex-1 overflow-y-auto bg-black/35 rounded-xl border border-white/5 p-3 flex flex-col gap-2.5 min-h-0 select-text">
+                <!-- Message Bubbles -->
+            </div>
+
+            <!-- Reply entry -->
+            <form onsubmit="handleSendSupportMsg(event)" class="border-t border-white/5 pt-3 mt-3 flex items-center gap-2">
+                <input type="text" id="chat-input-field" required placeholder="Cevabınızı yazın..." 
+                       class="flex-1 bg-[#0c1220] text-xs border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-200">
+                <button type="submit" class="w-9 h-9 rounded-xl bg-accent text-[#090e17] hover:scale-105 transition-transform flex items-center justify-center">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                </button>
+            </form>
+        </div>
+
+    </div>
+
+    <!-- MODAL: ADD CUSTOMER -->
+    <div id="add-customer-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md p-6 rounded-2xl border border-white/10 flex flex-col gap-4 shadow-2xl animate-fade-in">
+            <div class="flex justify-between items-center border-b border-white/5 pb-2.5">
+                <h3 class="text-base font-bold text-gradient-accent">Yeni Müşteri Kaydı Oluştur</h3>
+                <button onclick="closeAddModal()" class="text-slate-400 hover:text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <form onsubmit="handleCreateCustomer(event)" class="flex flex-col gap-3 text-xs">
+                <div class="flex flex-col gap-1.5">
+                    <label class="font-bold text-slate-400">İsim Soyisim</label>
+                    <input type="text" required id="add-name" placeholder="Örn: Serhildan Yakut" class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-200">
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label class="font-bold text-slate-400">E-posta</label>
+                    <input type="email" required id="add-email" placeholder="ornek@firma.com" class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-200">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="flex flex-col gap-1.5">
+                        <label class="font-bold text-slate-400">Yatırım Hacmi (₺)</label>
+                        <input type="number" required id="add-volume" placeholder="50000" class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-200">
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label class="font-bold text-slate-400">Rol</label>
+                        <select id="add-role" class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-300">
+                            <option value="Client">Müşteri (Client)</option>
+                            <option value="Partner">İş Ortağı (Partner)</option>
+                            <option value="Enterprise">Kurumsal (Enterprise)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label class="font-bold text-slate-400">Başlangıç Durumu</label>
+                    <select id="add-status" class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-300">
+                        <option value="active">Aktif (Giriş Yetkisi Açık)</option>
+                        <option value="pending">Beklemede (Onay Bekliyor)</option>
+                        <option value="suspended">Askıya Alınmış (Kilitli)</option>
+                    </select>
+                </div>
+                
+                <div class="flex justify-end gap-3 mt-4 pt-3 border-t border-white/5">
+                    <button type="button" onclick="closeAddModal()" class="py-2.5 px-4 rounded-xl border border-white/5 hover:bg-white/5 transition-colors font-semibold text-slate-300">İptal</button>
+                    <button type="submit" class="py-2.5 px-5 rounded-xl bg-accent text-[#090e17] font-bold shadow-[0_0_12px_var(--accent-glow)] btn-neon">Müşteriyi Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: EDIT CUSTOMER -->
+    <div id="edit-customer-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md p-6 rounded-2xl border border-white/10 flex flex-col gap-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-white/5 pb-2.5">
+                <h3 class="text-base font-bold text-gradient-accent">Müşteri Bilgilerini Düzenle</h3>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <form onsubmit="handleUpdateCustomer(event)" class="flex flex-col gap-3 text-xs">
+                <input type="hidden" id="edit-index">
+                <div class="flex flex-col gap-1.5">
+                    <label class="font-bold text-slate-400">İsim Soyisim</label>
+                    <input type="text" required id="edit-name" class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-200">
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label class="font-bold text-slate-400">E-posta</label>
+                    <input type="email" required id="edit-email" class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-200">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="flex flex-col gap-1.5">
+                        <label class="font-bold text-slate-400">Yatırım Hacmi (₺)</label>
+                        <input type="number" required id="edit-volume" class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-200">
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label class="font-bold text-slate-400">Rol</label>
+                        <select id="edit-role" class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-300">
+                            <option value="Client">Müşteri (Client)</option>
+                            <option value="Partner">İş Ortağı (Partner)</option>
+                            <option value="Enterprise">Kurumsal (Enterprise)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label class="font-bold text-slate-400">Hesap Durumu</label>
+                    <select id="edit-status" class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-300">
+                        <option value="active">Aktif</option>
+                        <option value="pending">Beklemede</option>
+                        <option value="suspended">Askıya Alınmış</option>
+                    </select>
+                </div>
+                
+                <div class="flex justify-end gap-3 mt-4 pt-3 border-t border-white/5">
+                    <button type="button" onclick="closeEditModal()" class="py-2.5 px-4 rounded-xl border border-white/5 hover:bg-white/5 transition-colors font-semibold text-slate-300">İptal</button>
+                    <button type="submit" class="py-2.5 px-5 rounded-xl bg-accent text-[#090e17] font-bold shadow-[0_0_12px_var(--accent-glow)] btn-neon">Değişiklikleri Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- INJECT SHARED SCRIPT -->
+    <script src="common.js"></script>
+
+    <!-- CRUD & SUPPORT CHAT CONTROLLER -->
+    <script>
+        let currentFilter = 'all';
+        let sortField = 'name';
+        let sortDirection = 'asc';
+        let currentPage = 1;
+        const itemsPerPage = 5;
+
+        // Custom search
+        const headerSearch = document.getElementById('global-search');
+        if (headerSearch) {
+            headerSearch.placeholder = "Müşterilerde ara...";
+            headerSearch.addEventListener('input', () => {
+                currentPage = 1;
+                renderCustomerTable();
+            });
+            const redirectedQuery = sessionStorage.getItem('search_query');
+            if (redirectedQuery) {
+                headerSearch.value = redirectedQuery;
+                sessionStorage.removeItem('search_query');
+            }
+        }
+
+        function applyFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.className = btn.className.replace('bg-accent-soft', '').replace('text-accent', '').replace('border-accent/20', '');
+                btn.classList.add('text-slate-400');
+            });
+            const activeBtn = document.getElementById(`filter-${filter}`);
+            if (activeBtn) {
+                activeBtn.className += ' bg-accent-soft text-accent border-accent/20';
+                activeBtn.classList.remove('text-slate-400');
+            }
+            currentPage = 1;
+            renderCustomerTable();
+        }
+
+        function toggleSort(field) {
+            if (sortField === field) {
+                sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortField = field;
+                sortDirection = 'asc';
+            }
+            document.getElementById('sort-icon-name').textContent = '';
+            document.getElementById('sort-icon-volume').textContent = '';
+            const activeSpan = document.getElementById(`sort-icon-${field}`);
+            if (activeSpan) {
+                activeSpan.textContent = sortDirection === 'asc' ? '▲' : '▼';
+            }
+            renderCustomerTable();
+        }
+
+        function renderCustomerTable() {
+            const searchVal = headerSearch ? headerSearch.value.toLowerCase() : '';
+            let data = getDB('nexus_customers');
+
+            if (currentFilter !== 'all') {
+                data = data.filter(c => c.status === currentFilter);
+            }
+            if (searchVal) {
+                data = data.filter(c => c.name.toLowerCase().includes(searchVal) || c.email.toLowerCase().includes(searchVal) || c.ip.includes(searchVal));
+            }
+
+            data.sort((a, b) => {
+                let A = a[sortField];
+                let B = b[sortField];
+                if (typeof A === 'string') {
+                    return sortDirection === 'asc' ? A.localeCompare(B) : B.localeCompare(A);
+                } else {
+                    return sortDirection === 'asc' ? A - B : B - A;
+                }
+            });
+
+            const total = data.length;
+            const totalPages = Math.ceil(total / itemsPerPage) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const start = (currentPage - 1) * itemsPerPage;
+            const end = Math.min(start + itemsPerPage, total);
+
+            document.getElementById('table-entries-count').textContent = `Toplam ${total} kayıttan ${total === 0 ? 0 : start + 1}-${end} arası gösteriliyor`;
+            document.getElementById('page-num-display').textContent = `${currentPage} / ${totalPages}`;
+            document.getElementById('btn-prev').disabled = currentPage === 1;
+            document.getElementById('btn-next').disabled = currentPage === totalPages;
+
+            const tbody = document.getElementById('crud-table-body');
+            tbody.innerHTML = '';
+
+            const paginated = data.slice(start, end);
+            if (paginated.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-slate-500 font-semibold">Kayıt bulunamadı.</td></tr>`;
+                return;
+            }
+
+            const masterDB = getDB('nexus_customers');
+
+            paginated.forEach(c => {
+                const masterIdx = masterDB.findIndex(item => item.email === c.email);
+                let badge = '';
+                if (c.status === 'active') badge = `<span class="inline-flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-400/10 py-1 px-2.5 rounded-full border border-emerald-400/10"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#10b981]"></span> Aktif</span>`;
+                else if (c.status === 'pending') badge = `<span class="inline-flex items-center gap-1.5 text-xs text-amber-400 bg-amber-400/10 py-1 px-2.5 rounded-full border border-amber-400/10"><span class="w-1.5 h-1.5 rounded-full bg-amber-400 shadow-[0_0_6px_#f59e0b]"></span> Beklemede</span>`;
+                else badge = `<span class="inline-flex items-center gap-1.5 text-xs text-rose-400 bg-rose-400/10 py-1 px-2.5 rounded-full border border-rose-400/10"><span class="w-1.5 h-1.5 rounded-full bg-rose-500 shadow-[0_0_6px_#ef4444]"></span> Askıda</span>`;
+
+                const initials = c.name.split(' ').map(n => n[0]).join('').substring(0,2).toUpperCase();
+                const vol = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(c.volume);
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-white/[0.02] transition-colors border-b border-white/5";
+                tr.innerHTML = `
+                    <td class="p-4 pl-6">
+                        <div class="flex items-center gap-3">
+                            <div class="w-8.5 h-8.5 rounded-full bg-accent-soft text-accent flex items-center justify-center font-bold text-xs border border-accent/20">
+                                ${initials}
+                            </div>
+                            <div>
+                                <p class="text-slate-200 font-bold">${c.name}</p>
+                                <p class="text-xs text-slate-400">${c.email}</p>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="p-4">${badge}</td>
+                    <td class="p-4 text-slate-200">${vol}</td>
+                    <td class="p-4 text-slate-400">${c.role}</td>
+                    <td class="p-4 text-slate-400 font-mono text-xs">${c.ip}</td>
+                    <td class="p-4 pr-6 text-right">
+                        <div class="flex items-center justify-end gap-2">
+                            <button onclick="openEditModal(${masterIdx})" class="p-1.5 glass-card rounded-lg border border-white/5 text-slate-400 hover:text-accent transition-colors" title="Düzenle"><i data-lucide="edit" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="toggleAccessStatus(${masterIdx})" class="p-1.5 glass-card rounded-lg border border-white/5 text-slate-400 hover:text-purple-400 transition-colors" title="Durum Değiştir"><i data-lucide="power" class="w-3.5 h-3.5"></i></button>
+                            <button onclick="deleteCustomer(${masterIdx})" class="p-1.5 glass-card rounded-lg border border-white/5 text-slate-400 hover:text-rose-500 transition-colors" title="Sil"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            lucide.createIcons();
+        }
+
+        function prevPage() { if (currentPage > 1) { currentPage--; renderCustomerTable(); } }
+        function nextPage() {
+            const total = getDB('nexus_customers').length;
+            if (currentPage < Math.ceil(total / itemsPerPage)) { currentPage++; renderCustomerTable(); }
+        }
+
+        function exportToCSV() {
+            const data = getDB('nexus_customers');
+            let csv = "data:text/csv;charset=utf-8,Isim,E-posta,Hacim,Rol,Durum,Kayit Tarihi,IP Adresi\n";
+            data.forEach(c => { csv += `"${c.name}","${c.email}",${c.volume},"${c.role}","${c.status}","${c.date}","${c.ip}"\n`; });
+            const link = document.createElement("a");
+            link.href = encodeURI(csv);
+            link.download = "QIYUT_Nexus_Musteri_Listesi.csv";
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast("Veriler CSV olarak indirildi.", "success");
+        }
+
+        function openAddModal() { document.getElementById('add-customer-modal').classList.remove('hidden'); }
+        function closeAddModal() { document.getElementById('add-customer-modal').classList.add('hidden'); }
+
+        function handleCreateCustomer(e) {
+            e.preventDefault();
+            const name = document.getElementById('add-name').value;
+            const email = document.getElementById('add-email').value;
+            const volume = parseFloat(document.getElementById('add-volume').value);
+            const role = document.getElementById('add-role').value;
+            const status = document.getElementById('add-status').value;
+
+            const db = getDB('nexus_customers');
+            if (db.some(c => c.email.toLowerCase() === email.toLowerCase())) {
+                showToast("Bu e-posta zaten kullanımda!", "error");
+                return;
+            }
+
+            const randIp = `192.168.${Math.floor(Math.random()*254)}.${Math.floor(Math.random()*254)}`;
+            const today = new Date().toLocaleDateString('tr-TR');
+
+            db.push({ name, email, volume, role, status, ip: randIp, date: today });
+            saveDB('nexus_customers', db);
+            closeAddModal();
+            renderCustomerTable();
+            showToast("Yeni müşteri başarıyla eklendi.", "success");
+        }
+
+        function openEditModal(masterIdx) {
+            const db = getDB('nexus_customers');
+            const target = db[masterIdx];
+            document.getElementById('edit-index').value = masterIdx;
+            document.getElementById('edit-name').value = target.name;
+            document.getElementById('edit-email').value = target.email;
+            document.getElementById('edit-volume').value = target.volume;
+            document.getElementById('edit-role').value = target.role;
+            document.getElementById('edit-status').value = target.status;
+            document.getElementById('edit-customer-modal').classList.remove('hidden');
+        }
+        function closeEditModal() { document.getElementById('edit-customer-modal').classList.add('hidden'); }
+
+        function handleUpdateCustomer(e) {
+            e.preventDefault();
+            const idx = parseInt(document.getElementById('edit-index').value);
+            const name = document.getElementById('edit-name').value;
+            const email = document.getElementById('edit-email').value;
+            const volume = parseFloat(document.getElementById('edit-volume').value);
+            const role = document.getElementById('edit-role').value;
+            const status = document.getElementById('edit-status').value;
+
+            const db = getDB('nexus_customers');
+            if (db[idx].email !== email && db.some(c => c.email === email)) {
+                showToast("E-posta adresi başka bir kayıt tarafından kullanılıyor!", "error");
+                return;
+            }
+
+            db[idx].name = name;
+            db[idx].email = email;
+            db[idx].volume = volume;
+            db[idx].role = role;
+            db[idx].status = status;
+
+            saveDB('nexus_customers', db);
+            closeEditModal();
+            renderCustomerTable();
+            showToast("Müşteri kaydı güncellendi.", "success");
+        }
+
+        function toggleAccessStatus(idx) {
+            const db = getDB('nexus_customers');
+            const target = db[idx];
+            if (target.status === 'active') {
+                target.status = 'suspended';
+                showToast("Kullanıcı erişimi askıya alındı.", "warning");
+                pushNotification("Erişim Kısıtlandı", `${target.name} hesabı kilitlendi.`, "warning");
+            } else {
+                target.status = 'active';
+                showToast("Kullanıcı erişimi aktifleştirildi.", "success");
+            }
+            saveDB('nexus_customers', db);
+            renderCustomerTable();
+        }
+
+        function deleteCustomer(idx) {
+            const db = getDB('nexus_customers');
+            const name = db[idx].name;
+            if (confirm(`${name} isimli müşteriyi tamamen silmek istiyor musunuz?`)) {
+                db.splice(idx, 1);
+                saveDB('nexus_customers', db);
+                renderCustomerTable();
+                showToast("Müşteri veritabanından silindi.", "success");
+            }
+        }
+
+        // --- DYNAMIC EXCHANGE RATES TICKER ENGINE ---
+        let usdRate = 32.84;
+        let eurRate = 35.42;
+        let gbpRate = 41.60;
+        let btcRate = 64280;
+
+        function updateExchangeTicker() {
+            const usdDiff = (Math.random() * 0.06 - 0.03);
+            const eurDiff = (Math.random() * 0.08 - 0.04);
+            const gbpDiff = (Math.random() * 0.1 - 0.05);
+            const btcDiff = Math.floor(Math.random() * 180 - 90);
+
+            usdRate = Math.max(25, usdRate + usdDiff);
+            eurRate = Math.max(28, eurRate + eurDiff);
+            gbpRate = Math.max(30, gbpRate + gbpDiff);
+            btcRate = Math.max(40000, btcRate + btcDiff);
+
+            document.getElementById('rate-usd').textContent = usdRate.toFixed(2) + '₺';
+            document.getElementById('rate-usd-dir').textContent = usdDiff >= 0 ? '▲' : '▼';
+            document.getElementById('rate-usd-dir').className = usdDiff >= 0 ? 'text-emerald-400 text-[10px]' : 'text-rose-500 text-[10px]';
+
+            document.getElementById('rate-eur').textContent = eurRate.toFixed(2) + '₺';
+            document.getElementById('rate-eur-dir').textContent = eurDiff >= 0 ? '▲' : '▼';
+            document.getElementById('rate-eur-dir').className = eurDiff >= 0 ? 'text-emerald-400 text-[10px]' : 'text-rose-500 text-[10px]';
+
+            document.getElementById('rate-gbp').textContent = gbpRate.toFixed(2) + '₺';
+            document.getElementById('rate-gbp-dir').textContent = gbpDiff >= 0 ? '▲' : '▼';
+            document.getElementById('rate-gbp-dir').className = gbpDiff >= 0 ? 'text-emerald-400 text-[10px]' : 'text-rose-500 text-[10px]';
+
+            document.getElementById('rate-btc').textContent = '$' + btcRate.toLocaleString('tr-TR');
+            document.getElementById('rate-btc-dir').textContent = btcDiff >= 0 ? '▲' : '▼';
+            document.getElementById('rate-btc-dir').className = btcDiff >= 0 ? 'text-emerald-400 text-[10px]' : 'text-rose-500 text-[10px]';
+        }
+        setInterval(updateExchangeTicker, 4000);
+
+        // --- 7. SUPPORT CHAT HUB ENGINE ---
+        let activeTicketId = "tkt_01";
+
+        const chatAnswers = {
+            'tkt_01': [
+                "Çok teşekkürler, limiti kontrol ediyorum.",
+                "Harika! Webhook bağlantımız şimdi 200 OK yanıtı vermeye başladı. Emeğinize sağlık."
+            ],
+            'tkt_02': [
+                "Anladım, fatura gecikme detayı nerede görünüyor acaba?",
+                "Tamamdır, ödemeyi panelden geçtim. Kilitleri açabilir misiniz?"
+            ]
+        };
+
+        let ticketAnswerIndices = { 'tkt_01': 0, 'tkt_02': 0 };
+
+        function loadTicketsSelect() {
+            const tickets = getDB('nexus_tickets');
+            const select = document.getElementById('chat-ticket-select');
+            select.innerHTML = '';
+            tickets.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t.id;
+                opt.textContent = `${t.name} - ${t.subject}`;
+                select.appendChild(opt);
+            });
+            // Match active
+            select.value = activeTicketId;
+            renderChatScreen();
+        }
+
+        function loadActiveTicket(id) {
+            activeTicketId = id;
+            renderChatScreen();
+        }
+
+        function renderChatScreen() {
+            const tickets = getDB('nexus_tickets');
+            const activeT = tickets.find(t => t.id === activeTicketId);
+            const container = document.getElementById('chat-messages-container');
+            container.innerHTML = '';
+
+            activeT.messages.forEach(msg => {
+                const isAdmin = msg.sender === 'admin';
+                const div = document.createElement('div');
+                div.className = `flex flex-col max-w-[80%] ${isAdmin ? 'self-end items-end' : 'self-start items-start'}`;
+                
+                div.innerHTML = `
+                    <div class="px-3 py-2 rounded-2xl text-[11px] leading-relaxed font-medium ${isAdmin ? 'bg-accent text-[#090e17] rounded-tr-none' : 'bg-white/[0.04] text-slate-200 border border-white/5 rounded-tl-none'}">
+                        ${msg.text}
+                    </div>
+                    <span class="text-[9px] text-slate-500 mt-1 font-bold font-mono">${msg.time}</span>
+                `;
+                container.appendChild(div);
+            });
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function handleSendSupportMsg(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input-field');
+            const text = input.value.trim();
+            if (text === '') return;
+
+            input.value = '';
+
+            const tickets = getDB('nexus_tickets');
+            const activeT = tickets.find(t => t.id === activeTicketId);
+
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('tr-TR', { hour12: false }).substring(0, 5);
+
+            // Add admin message
+            activeT.messages.push({ sender: 'admin', text, time: timeStr });
+            saveDB('nexus_tickets', tickets);
+            renderChatScreen();
+
+            // Click chirp
+            playSynthSound('click');
+
+            // Trigger client simulated reply
+            const ticketId = activeTicketId;
+            const replies = chatAnswers[ticketId];
+            const answerIdx = ticketAnswerIndices[ticketId];
+
+            if (answerIdx < replies.length) {
+                setTimeout(() => {
+                    const freshTickets = getDB('nexus_tickets');
+                    const targetT = freshTickets.find(t => t.id === ticketId);
+                    
+                    const nowReply = new Date();
+                    const timeStrReply = nowReply.toLocaleTimeString('tr-TR', { hour12: false }).substring(0, 5);
+
+                    // Add reply
+                    targetT.messages.push({ sender: 'client', text: replies[answerIdx], time: timeStrReply });
+                    saveDB('nexus_tickets', freshTickets);
+
+                    ticketAnswerIndices[ticketId]++;
+
+                    if (activeTicketId === ticketId) {
+                        renderChatScreen();
+                    }
+
+                    showToast("Yeni destek mesajı alındı!", "info");
+                }, 3000);
+            }
+        }
+
+        // Run
+        renderCustomerTable();
+        loadTicketsSelect();
+    </script>
+</body>
+</html>

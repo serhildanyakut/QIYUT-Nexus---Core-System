@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QIYUT Nexus - Sistem Girişi</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        navy: { 950: '#090e17' }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-[#090e17] text-slate-100 min-h-screen relative flex items-center justify-center p-4 overflow-hidden select-none">
+
+    <!-- Ambient Glowing Orbs -->
+    <div class="ambient-glow-1"></div>
+    <div class="ambient-glow-2"></div>
+    <div class="ambient-glow-3"></div>
+
+    <!-- Toast Alerts container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Login Container Card -->
+    <div class="glass-panel w-full max-w-[420px] p-8 rounded-3xl border border-white/5 shadow-2xl relative z-10 flex flex-col gap-6">
+        <!-- Logo Area -->
+        <div class="flex flex-col items-center gap-2">
+            <div class="w-14 h-14 rounded-2xl flex items-center justify-center bg-gradient-to-tr from-[#00f2fe] to-[#c084fc] p-[1.5px] shadow-[0_0_20px_rgba(0,242,254,0.3)]">
+                <div class="w-full h-full bg-[#090e17] rounded-[13px] flex items-center justify-center">
+                    <i data-lucide="shield-keyhole" class="w-7 h-7 text-[#00f2fe] animate-pulse"></i>
+                </div>
+            </div>
+            <div class="text-center mt-2">
+                <h1 class="text-2xl font-black tracking-wider text-gradient-primary">NEXUS</h1>
+                <p class="text-[10px] font-bold text-slate-400 tracking-[0.25em] mt-0.5">CORE SYSTEM V2.0</p>
+            </div>
+        </div>
+
+        <!-- Login Form -->
+        <form onsubmit="handleLogin(event)" class="flex flex-col gap-4 text-xs mt-2">
+            <div class="flex flex-col gap-1.5">
+                <label class="font-bold text-slate-400 tracking-wide">YÖNETİCİ E-POSTASI</label>
+                <div class="relative">
+                    <input type="email" required id="login-email" placeholder="admin@qiyut.com" 
+                           class="w-full bg-[#0c1220]/70 border border-white/10 rounded-xl pl-10 pr-4 py-3 outline-none text-slate-200 focus:border-[#00f2fe] focus:ring-1 focus:ring-[#00f2fe]/20 text-xs tracking-wide">
+                    <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+                <label class="font-bold text-slate-400 tracking-wide">ERİŞİM ŞİFRESİ</label>
+                <div class="relative">
+                    <input type="password" required id="login-password" placeholder="••••••••" 
+                           class="w-full bg-[#0c1220]/70 border border-white/10 rounded-xl pl-10 pr-10 py-3 outline-none text-slate-200 focus:border-[#00f2fe] focus:ring-1 focus:ring-[#00f2fe]/20 text-xs tracking-wide">
+                    <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+                    <button type="button" onclick="togglePasswordVisibility()" class="absolute right-3.5 top-3.5 text-slate-400 hover:text-white transition-colors">
+                        <i data-lucide="eye" id="password-eye-icon" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Credentials Hint Box -->
+            <div class="p-3 bg-white/[0.02] border border-white/5 rounded-xl font-mono text-[9px] text-slate-400 leading-relaxed">
+                <strong class="text-slate-300">GİRİŞ BİLGİLERİ (DEMO):</strong><br>
+                E-Posta: <span class="text-[#00f2fe]">admin@qiyut.com</span><br>
+                Şifre: <span class="text-[#c084fc]">nexuscore</span>
+            </div>
+
+            <button type="submit" id="submit-btn" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#00f2fe] to-[#c084fc] text-[#090e17] font-bold tracking-wider hover:opacity-95 shadow-[0_0_20px_rgba(0,242,254,0.25)] transition-all hover:scale-[1.01] mt-2 text-xs flex items-center justify-center gap-2">
+                <span>Çekirdeğe Bağlan</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+        </form>
+    </div>
+
+    <!-- TOAST BUILDER (Self-contained in login) -->
+    <script>
+        lucide.createIcons();
+
+        // Redirect if already logged in
+        if (sessionStorage.getItem('nexus_session') || localStorage.getItem('nexus_session')) {
+            window.location.href = "index.html";
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast-item flex items-center gap-3 py-3.5 px-4 rounded-xl border border-white/5 text-xs font-semibold max-w-sm`;
+            
+            let icon = 'info';
+            let iconColor = 'text-accent';
+            if (type === 'success') { icon = 'check-circle'; iconColor = 'text-emerald-400'; }
+            else if (type === 'error') { icon = 'shield-alert'; iconColor = 'text-rose-500'; }
+
+            toast.innerHTML = `
+                <div class="${iconColor} flex-shrink-0">
+                    <i data-lucide="${icon}" class="w-4 h-4"></i>
+                </div>
+                <span class="text-slate-200">${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.classList.add('hide');
+                setTimeout(() => { toast.remove(); }, 300);
+            }, 3000);
+        }
+
+        function togglePasswordVisibility() {
+            const pwd = document.getElementById('login-password');
+            const eye = document.getElementById('password-eye-icon');
+            if (pwd.type === 'password') {
+                pwd.type = 'text';
+                eye.setAttribute('data-lucide', 'eye-off');
+            } else {
+                pwd.type = 'password';
+                eye.setAttribute('data-lucide', 'eye');
+            }
+            lucide.createIcons();
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const pwd = document.getElementById('login-password').value;
+            const btn = document.getElementById('submit-btn');
+
+            if (email === 'admin@qiyut.com' && pwd === 'nexuscore') {
+                btn.disabled = true;
+                btn.innerHTML = `<span class="animate-spin mr-2">⚙️</span> Yetkilendiriliyor...`;
+                
+                showToast("Kimlik doğrulama başarılı! Yönlendiriliyorsunuz...", "success");
+                
+                setTimeout(() => {
+                    sessionStorage.setItem('nexus_session', 'true');
+                    window.location.href = "index.html";
+                }, 1000);
+            } else {
+                showToast("Hatalı e-posta adresi veya şifre girdiniz!", "error");
+                // Log failed audit inside localStorage
+                const logs = JSON.parse(localStorage.getItem('nexus_notifications') || '[]');
+                logs.unshift({
+                    title: "Başarısız Giriş Denemesi",
+                    desc: `IP: 192.168.1.99 adresinden ${email} ile sisteme sızma denemesi yapıldı.`,
+                    time: "Şimdi",
+                    type: "error"
+                });
+                localStorage.setItem('nexus_notifications', JSON.stringify(logs));
+            }
+        }
+    </script>
+</body>
+</html>

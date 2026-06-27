@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QIYUT Nexus - Geliştirici & API</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        navy: { 950: '#090e17' }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="styles.css">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-[#090e17] text-slate-100 min-h-screen relative overflow-hidden select-none">
+
+    <!-- Grid columns -->
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+        
+        <!-- Left 3 Columns: API Keys Vault & API Sandbox Tester -->
+        <div class="lg:col-span-3 flex flex-col gap-6">
+            
+            <!-- API Keys Vault -->
+            <div class="glass-card p-5 rounded-2xl border border-white/5 flex flex-col gap-4">
+                <div class="flex justify-between items-center border-b border-white/5 pb-3">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-200">API Kimlik Doğrulama Anahtarları</h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Harici servislerin entegrasyonu için güvenli token yönetimi.</p>
+                    </div>
+                    <button onclick="openCreateKeyModal()" class="text-xs font-bold py-2 px-3.5 rounded-xl bg-accent text-[#090e17] transition-all hover:scale-[1.01] shadow-[0_0_12px_var(--accent-glow)] btn-neon">
+                        Yeni Anahtar Üret
+                    </button>
+                </div>
+                <div class="flex flex-col gap-3 max-h-[220px] overflow-y-auto pr-1" id="api-keys-list-container">
+                    <!-- Dynamic Keys -->
+                </div>
+            </div>
+
+            <!-- API Sandbox Tester Playground -->
+            <div class="glass-card p-5 rounded-2xl border border-white/5 flex flex-col gap-4">
+                <div class="border-b border-white/5 pb-3">
+                    <h3 class="text-base font-bold text-slate-200">Geliştirici API Sandbox (Uç Nokta Deney Laboratuvarı)</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Sistem API uç noktalarını arayüz üzerinden test edin ve hata ayıklayın.</p>
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Left: Controls -->
+                    <div class="flex flex-col gap-3 text-xs">
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-bold text-slate-400">Hedef API Endpoint</label>
+                            <select id="sandbox-endpoint" class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-300 font-semibold font-mono text-[11px]">
+                                <option value="GET /v1/customers">GET /v1/customers (Müşteri listesini döner)</option>
+                                <option value="POST /v1/customers">POST /v1/customers (Yeni müşteri kaydeder)</option>
+                                <option value="GET /v1/system/status">GET /v1/system/status (Sunucu durumunu döner)</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-bold text-slate-400">Yetkilendirme Anahtarı (API Token)</label>
+                            <select id="sandbox-token-select" class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-300 font-mono text-[11px]">
+                                <option value="">Yetki Anahtarı Seçilmedi (None)</option>
+                                <option value="invalid">Hatalı / Geçersiz Test Anahtarı</option>
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <label class="font-bold text-slate-400">Query Parametreleri (Örnek: status=active)</label>
+                            <input type="text" id="sandbox-query" placeholder="limit=5&status=active" 
+                                   class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent font-mono text-[11px] text-slate-200">
+                        </div>
+                        <button onclick="runAPISandboxRequest()" class="py-2.5 rounded-xl bg-accent text-[#090e17] font-bold transition-all hover:scale-[1.01] shadow-[0_0_12px_var(--accent-glow)] btn-neon mt-2">İsteği Gönder (Send)</button>
+                    </div>
+
+                    <!-- Right: JSON output screen -->
+                    <div class="flex flex-col gap-2 min-h-[220px]">
+                        <div class="flex justify-between items-center text-[10px] text-slate-400 font-bold border-b border-white/5 pb-1">
+                            <span>RESPONSE DATA</span>
+                            <span id="sandbox-status-code" class="font-mono text-slate-500">--</span>
+                        </div>
+                        <div class="flex-1 bg-black/40 rounded-xl border border-white/5 p-3 overflow-y-auto font-mono text-[11px] text-cyan-400 max-h-[190px] select-text" id="sandbox-response-container">
+                            <pre class="text-slate-500">// İsteği gönderdiğinizde yanıt burada görünecektir...</pre>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right 2 Columns: Webhook URLs -->
+        <div class="lg:col-span-2 flex flex-col gap-6">
+            <div class="glass-card p-5 rounded-2xl border border-white/5 flex flex-col gap-4 h-[580px] lg:h-auto">
+                <div class="border-b border-white/5 pb-3">
+                    <h3 class="text-base font-bold text-slate-200">Giden Webhook URL Entegrasyonları</h3>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Sistem durum değişikliklerini anlık endpointlerinize gönderin.</p>
+                </div>
+
+                <!-- Webhook Form -->
+                <form id="webhook-form" onsubmit="registerWebhook(event)" class="flex flex-col gap-3">
+                    <div class="flex flex-col gap-1.5 text-xs">
+                        <label class="font-bold text-slate-400">Hedef Webhook URL</label>
+                        <input type="url" required id="form-webhook-url" placeholder="https://api.site.com/webhook" 
+                               class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent font-mono text-[11px] text-slate-200">
+                    </div>
+                    <div class="flex flex-col gap-1.5 text-xs">
+                        <label class="font-bold text-slate-400">Olay Tetikleyici (Trigger Event)</label>
+                        <select id="form-webhook-event" class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-300">
+                            <option value="user.created">user.created (Yeni Müşteri Eklendi)</option>
+                            <option value="user.suspended">user.suspended (Kullanıcı Askıya Alındı)</option>
+                            <option value="node.offline">node.offline (Düğüm Bağlantısı Koptu)</option>
+                            <option value="backup.completed">backup.completed (Yedekleme Bitti)</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="py-2.5 rounded-xl border border-accent/25 hover:bg-accent-soft text-accent text-xs font-bold transition-all mt-1">
+                        Webhook Entegre Et
+                    </button>
+                </form>
+
+                <!-- Webhook List container -->
+                <div class="flex-1 overflow-y-auto pr-1 flex flex-col gap-3 border-t border-white/5 pt-4 mt-1" id="webhook-list-container">
+                    <!-- Dynamic Webhooks -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MODAL: GENERATE API KEY -->
+    <div id="add-key-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-md p-6 rounded-2xl border border-white/10 flex flex-col gap-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-white/5 pb-2.5">
+                <h3 class="text-base font-bold text-gradient-accent">Yeni API Yetki Anahtarı Üret</h3>
+                <button onclick="closeCreateKeyModal()" class="text-slate-400 hover:text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <form onsubmit="handleCreateAPIKey(event)" class="flex flex-col gap-3 text-xs">
+                <div class="flex flex-col gap-1.5">
+                    <label class="font-bold text-slate-400">Anahtar Tanımlayıcı Adı (Label)</label>
+                    <input type="text" required id="key-label" placeholder="Örn: Mobil App Client" class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-200">
+                </div>
+                <div class="flex flex-col gap-1.5">
+                    <label class="font-bold text-slate-400">Erişim İzin Kapsamı (Scope)</label>
+                    <select id="key-scope" class="w-full bg-[#0c1220] border border-white/10 rounded-xl p-2.5 outline-none focus:border-accent text-slate-300">
+                        <option value="Read-Only">Sadece Okuma (Read-Only)</option>
+                        <option value="Write">Okuma / Yazma (Read & Write)</option>
+                        <option value="Full-Admin">Tam Yönetici Yetkisi (Full-Admin)</option>
+                    </select>
+                </div>
+                
+                <div class="flex justify-end gap-3 mt-4 pt-3 border-t border-white/5">
+                    <button type="button" onclick="closeCreateKeyModal()" class="py-2.5 px-4 rounded-xl border border-white/5 hover:bg-white/5 transition-colors font-semibold text-slate-300">İptal</button>
+                    <button type="submit" class="py-2.5 px-5 rounded-xl bg-accent text-[#090e17] font-bold shadow-[0_0_12px_var(--accent-glow)] btn-neon">Anahtarı Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: WEBHOOK PAYLOAD INSPECTOR -->
+    <div id="payload-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-xl p-6 rounded-2xl border border-white/10 flex flex-col gap-4 shadow-2xl">
+            <div class="flex justify-between items-center border-b border-white/5 pb-2.5">
+                <div>
+                    <h3 class="text-base font-bold text-gradient-accent">Webhook Payload İnceleme</h3>
+                    <p class="text-[10px] text-slate-400 mt-0.5 font-mono" id="payload-modal-url"></p>
+                </div>
+                <button onclick="closePayloadModal()" class="text-slate-400 hover:text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-2 bg-black/25 p-1 rounded-xl border border-white/5 text-xs font-semibold">
+                <button onclick="switchPayloadTab('headers')" id="btn-pay-headers" class="py-1 px-3 rounded-lg text-accent bg-accent-soft border border-accent/25">Request Headers</button>
+                <button onclick="switchPayloadTab('body')" id="btn-pay-body" class="py-1 px-3 rounded-lg text-slate-400 hover:text-white">JSON Body</button>
+                <button onclick="switchPayloadTab('response')" id="btn-pay-response" class="py-1 px-3 rounded-lg text-slate-400 hover:text-white">Response Body</button>
+            </div>
+
+            <div class="bg-black/40 p-4 rounded-xl border border-white/5 font-mono text-[11px] text-slate-300 h-64 overflow-y-auto relative">
+                <pre id="payload-screen-headers" class="whitespace-pre-wrap leading-relaxed text-cyan-400"></pre>
+                <pre id="payload-screen-body" class="hidden whitespace-pre-wrap leading-relaxed text-purple-300"></pre>
+                <pre id="payload-screen-response" class="hidden whitespace-pre-wrap leading-relaxed text-emerald-400"></pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- INJECT SHARED SCRIPT -->
+    <script src="common.js"></script>
+
+    <!-- DEVELOPER SCRIPT -->
+    <script>
+        function renderAPIKeys() {
+            const keys = getDB('nexus_api_keys');
+            const container = document.getElementById('api-keys-list-container');
+            container.innerHTML = '';
+
+            if (keys.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-500 py-4 text-center">API Anahtar kasası boş.</p>`;
+                populateSandboxTokens();
+                return;
+            }
+
+            keys.forEach((k, idx) => {
+                const scopeBadge = k.scope === 'Full-Admin' 
+                    ? `<span class="bg-rose-500/10 text-rose-400 border border-rose-500/10 text-[9px] font-bold px-2 py-0.5 rounded-full">Full Admin</span>`
+                    : k.scope === 'Write'
+                    ? `<span class="bg-purple-500/10 text-purple-400 border border-purple-500/10 text-[9px] font-bold px-2 py-0.5 rounded-full">Write Scope</span>`
+                    : `<span class="bg-cyan-500/10 text-cyan-400 border border-cyan-500/10 text-[9px] font-bold px-2 py-0.5 rounded-full">Read Only</span>`;
+
+                const div = document.createElement('div');
+                div.className = "p-4 rounded-xl bg-white/[0.01] border border-white/5 hover:border-white/10 transition-all flex flex-col sm:flex-row justify-between sm:items-center gap-3";
+                div.innerHTML = `
+                    <div class="flex flex-col gap-1.5">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-xs font-bold text-slate-200">${k.label}</span>
+                            ${scopeBadge}
+                        </div>
+                        <span class="font-mono text-xs text-slate-400 tracking-tight bg-black/35 py-1 px-2.5 rounded-lg border border-white/5 w-fit">${k.token}</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-[10px] text-slate-500 font-medium">Oluşturma: ${k.date}</span>
+                        <button onclick="revokeAPIKey(${idx})" class="text-[10px] font-bold py-1.5 px-3 rounded-lg border border-rose-500/20 text-rose-400 bg-rose-500/5 hover:bg-rose-500/15 transition-colors">Anahtarı Sil</button>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+
+            // Sync Sandbox select options
+            populateSandboxTokens();
+        }
+
+        function openCreateKeyModal() { document.getElementById('add-key-modal').classList.remove('hidden'); }
+        function closeCreateKeyModal() { document.getElementById('add-key-modal').classList.add('hidden'); }
+
+        function handleCreateAPIKey(e) {
+            e.preventDefault();
+            const label = document.getElementById('key-label').value;
+            const scope = document.getElementById('key-scope').value;
+
+            const alphabet = 'abcdef0123456789';
+            let hash = '';
+            for(let i=0; i<24; i++) { hash += alphabet.charAt(Math.floor(Math.random() * alphabet.length)); }
+            const token = `nx_live_${hash}`;
+            const today = new Date().toLocaleDateString('tr-TR');
+
+            const db = getDB('nexus_api_keys');
+            db.push({ label, token, scope, status: "active", date: today });
+            saveDB('nexus_api_keys', db);
+
+            closeCreateKeyModal();
+            renderAPIKeys();
+            showToast("Yeni API anahtarı üretildi.", "success");
+            pushNotification("API Yetkilendirme Anahtarı", `"${label}" isimli API anahtarı sisteme tanımlandı.`, "info");
+        }
+
+        function revokeAPIKey(idx) {
+            const db = getDB('nexus_api_keys');
+            const target = db[idx];
+            if (confirm(`"${target.label}" API anahtarını kalıcı olarak silmek istiyor musunuz?`)) {
+                db.splice(idx, 1);
+                saveDB('nexus_api_keys', db);
+                renderAPIKeys();
+                showToast("API anahtarı kasadan silindi.", "success");
+            }
+        }
+
+        function renderWebhooks() {
+            const webhooks = getDB('nexus_webhooks');
+            const container = document.getElementById('webhook-list-container');
+            container.innerHTML = '';
+
+            if (webhooks.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-500 text-center py-2">Kayıtlı webhook bulunmuyor.</p>`;
+                return;
+            }
+
+            webhooks.forEach((w, idx) => {
+                const div = document.createElement('div');
+                div.className = "p-3.5 rounded-xl bg-white/[0.01] border border-white/5 flex flex-col gap-2.5 hover:bg-white/[0.02] transition-all";
+                div.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <span class="font-mono text-xs text-slate-300 truncate max-w-[150px]">${w.url}</span>
+                        <span class="text-[9px] font-bold bg-accent-soft text-accent px-2 py-0.5 rounded-full">${w.event}</span>
+                    </div>
+                    <div class="flex justify-between items-center text-[10px] text-slate-400 font-medium">
+                        <div class="flex items-center gap-4">
+                            <span>Ping: <strong class="text-slate-300" id="webhook-ping-${idx}">${w.latency}</strong></span>
+                            <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 bg-emerald-400 rounded-full"></span> Aktif</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="testWebhookConnection(${idx}, this)" class="text-accent hover:underline">Ping Test</button>
+                            <button onclick="inspectPayload(${idx})" class="text-purple-400 hover:underline ml-2">Payload İncele</button>
+                            <button onclick="deleteWebhook(${idx})" class="text-rose-400 hover:underline ml-2">Sil</button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function registerWebhook(e) {
+            e.preventDefault();
+            const url = document.getElementById('form-webhook-url').value;
+            const event = document.getElementById('form-webhook-event').value;
+
+            const db = getDB('nexus_webhooks');
+            if (db.some(w => w.url === url && w.event === event)) {
+                showToast("Bu entegrasyon zaten mevcut!", "error");
+                return;
+            }
+
+            db.push({ url, event, status: "Active", latency: "N/A" });
+            saveDB('nexus_webhooks', db);
+            document.getElementById('webhook-form').reset();
+            renderWebhooks();
+            showToast("Webhook başarıyla entegre edildi.", "success");
+        }
+
+        function testWebhookConnection(idx, btn) {
+            btn.textContent = "Bağlanıyor...";
+            btn.disabled = true;
+            const pingEl = document.getElementById(`webhook-ping-${idx}`);
+            pingEl.innerHTML = `<span class="animate-pulse text-accent">Ping ediliyor...</span>`;
+
+            setTimeout(() => {
+                const isFail = Math.random() > 0.85;
+                if (isFail) {
+                    pingEl.innerHTML = `<span class="text-rose-500 font-bold">FAIL (500)</span>`;
+                    showToast("Webhook ping testi başarısız! Sunucunuz hata verdi.", "error");
+                } else {
+                    const latency = Math.floor(Math.random() * 40 + 10) + 'ms';
+                    pingEl.innerHTML = `<strong class="text-emerald-400">${latency} (200 OK)</strong>`;
+                    showToast(`Ping testi başarılı! Latency: ${latency}`, "success");
+                }
+                btn.textContent = "Ping Test";
+                btn.disabled = false;
+            }, 1200);
+        }
+
+        function deleteWebhook(idx) {
+            const db = getDB('nexus_webhooks');
+            if (confirm("Bu webhook kaydını silmek istiyor musunuz?")) {
+                db.splice(idx, 1);
+                saveDB('nexus_webhooks', db);
+                renderWebhooks();
+                showToast("Webhook entegrasyonu silindi.", "success");
+            }
+        }
+
+        // Webhook Payload details
+        function inspectPayload(idx) {
+            const db = getDB('nexus_webhooks');
+            const target = db[idx];
+            
+            document.getElementById('payload-modal-url').textContent = `POST ${target.url}`;
+            
+            const headers = {
+                "Host": target.url.replace('https://','').replace('http://','').split('/')[0],
+                "User-Agent": "QIYUT-Nexus-Core/v2.0",
+                "Content-Type": "application/json",
+                "X-Nexus-Signature": "sha256=17dfba329c01f4ea21b7ff92a839ef41cd22",
+                "X-Nexus-Delivery-ID": "dlv_" + Math.random().toString(36).substring(2,10)
+            };
+            document.getElementById('payload-screen-headers').textContent = JSON.stringify(headers, null, 2);
+
+            let body = {
+                event: target.event,
+                timestamp: Math.floor(Date.now() / 1000),
+                environment: "production"
+            };
+            
+            if (target.event === 'user.suspended') {
+                body.data = {
+                    user_id: "usr_b29c1a04",
+                    name: "Barış Kaya",
+                    email: "baris.kaya@test.net",
+                    status: "suspended",
+                    triggered_by: "Serhildan Yakut"
+                };
+            } else if (target.event === 'user.created') {
+                body.data = {
+                    user_id: "usr_a8f9d012",
+                    name: "Mehmet Yılmaz",
+                    email: "mehmet.yilmaz@gmail.com",
+                    volume: 24200,
+                    status: "active"
+                };
+            } else if (target.event === 'node.offline') {
+                body.data = {
+                    node_id: "nexus_node_02",
+                    node_name: "Nexus-Node-Backup",
+                    location: "Asya-Pasifik",
+                    alert_level: "critical",
+                    incident_time: "2026-06-27T23:05:00+03:00"
+                };
+            } else {
+                body.data = {
+                    job_id: "job_db_backup_429a1",
+                    backup_file: "nexus_db_backup_20260627_8421.sql",
+                    size: "489 MB",
+                    destination: "AWS S3 S3_Bucket_Nexus_Backups"
+                };
+            }
+            document.getElementById('payload-screen-body').textContent = JSON.stringify(body, null, 2);
+
+            const res = {
+                status: "success",
+                code: 200,
+                server_time: new Date().toISOString(),
+                payload_received: true
+            };
+            document.getElementById('payload-screen-response').textContent = JSON.stringify(res, null, 2);
+
+            switchPayloadTab('headers');
+            document.getElementById('payload-modal').classList.remove('hidden');
+        }
+
+        function closePayloadModal() {
+            document.getElementById('payload-modal').classList.add('hidden');
+        }
+
+        function switchPayloadTab(tab) {
+            const btnHd = document.getElementById('btn-pay-headers');
+            const btnBd = document.getElementById('btn-pay-body');
+            const btnRes = document.getElementById('btn-pay-response');
+
+            [btnHd, btnBd, btnRes].forEach(btn => {
+                btn.className = "py-1 px-3 rounded-lg text-slate-400 hover:text-white";
+            });
+
+            document.getElementById('payload-screen-headers').classList.add('hidden');
+            document.getElementById('payload-screen-body').classList.add('hidden');
+            document.getElementById('payload-screen-response').classList.add('hidden');
+
+            const activeBtn = document.getElementById(`btn-pay-${tab}`);
+            activeBtn.className = "py-1 px-3 rounded-lg text-accent bg-accent-soft border border-accent/25";
+            document.getElementById(`payload-screen-${tab}`).classList.remove('hidden');
+        }
+
+        // --- 8. API SANDBOX ENGINE ---
+        let requestTimestamps = [];
+
+        function populateSandboxTokens() {
+            const keys = getDB('nexus_api_keys');
+            const select = document.getElementById('sandbox-token-select');
+            if (!select) return;
+            
+            // Keep first two default items
+            select.innerHTML = `
+                <option value="">Yetki Anahtarı Seçilmedi (None)</option>
+                <option value="invalid">Hatalı / Geçersiz Test Anahtarı</option>
+            `;
+            
+            keys.forEach(k => {
+                const opt = document.createElement('option');
+                opt.value = k.token;
+                opt.textContent = `${k.label} (${k.token.substring(0, 16)}...)`;
+                select.appendChild(opt);
+            });
+        }
+
+        function runAPISandboxRequest() {
+            const endpoint = document.getElementById('sandbox-endpoint').value;
+            const token = document.getElementById('sandbox-token-select').value;
+            const query = document.getElementById('sandbox-query').value.trim();
+            const outputScreen = document.getElementById('sandbox-response-container');
+            const statusBadge = document.getElementById('sandbox-status-code');
+
+            statusBadge.textContent = "WAITING";
+            statusBadge.className = "font-mono text-amber-400 font-bold";
+            outputScreen.innerHTML = `<span class="animate-pulse text-slate-400">// Connecting to API gateway router...</span>`;
+
+            // --- RATE LIMIT SIMULATOR CHECK ---
+            const now = Date.now();
+            requestTimestamps = requestTimestamps.filter(t => now - t < 2500); // last 2.5s
+            requestTimestamps.push(now);
+
+            if (requestTimestamps.length > 3) {
+                setTimeout(() => {
+                    statusBadge.textContent = "429 Too Many Requests";
+                    statusBadge.className = "font-mono text-rose-500 font-bold";
+                    
+                    const resHeaders = {
+                        "HTTP/1.1": "429 Too Many Requests",
+                        "Content-Type": "application/json",
+                        "Retry-After": "30",
+                        "X-RateLimit-Limit": "3",
+                        "X-RateLimit-Remaining": "0",
+                        "X-RateLimit-Reset": "2.5"
+                    };
+                    const resBody = {
+                        "error": "Rate limit exceeded. Maximum 3 requests per 2.5 seconds."
+                    };
+
+                    outputScreen.innerHTML = `
+<span class="text-slate-500">// Response Headers</span>
+<span class="text-rose-500">${JSON.stringify(resHeaders, null, 2)}</span>
+
+<span class="text-slate-500">// Response JSON</span>
+<span class="text-rose-400">${JSON.stringify(resBody, null, 2)}</span>
+                    `;
+                    playSynthSound('error');
+                }, 600);
+                return;
+            }
+
+            // Simulated request delay
+            setTimeout(() => {
+                // Auth token check
+                if (token === '' || token === 'invalid') {
+                    statusBadge.textContent = "401 Unauthorized";
+                    statusBadge.className = "font-mono text-rose-500 font-bold";
+                    
+                    const resHeaders = {
+                        "HTTP/1.1": "401 Unauthorized",
+                        "Content-Type": "application/json",
+                        "WWW-Authenticate": "Token realm='Nexus API'"
+                    };
+                    const resBody = {
+                        "error": "Unauthorized. Missing or invalid X-API-Key headers."
+                    };
+
+                    outputScreen.innerHTML = `
+<span class="text-slate-500">// Response Headers</span>
+<span class="text-rose-500">${JSON.stringify(resHeaders, null, 2)}</span>
+
+<span class="text-slate-500">// Response JSON</span>
+<span class="text-rose-400">${JSON.stringify(resBody, null, 2)}</span>
+                    `;
+                    playSynthSound('warning');
+                    return;
+                }
+
+                // If authorized, parse request endpoint
+                statusBadge.textContent = endpoint.startsWith('POST') ? "201 Created" : "200 OK";
+                statusBadge.className = "font-mono text-emerald-400 font-bold";
+
+                const resHeaders = {
+                    "HTTP/1.1": endpoint.startsWith('POST') ? "201 Created" : "200 OK",
+                    "Content-Type": "application/json",
+                    "X-RateLimit-Limit": "3",
+                    "X-RateLimit-Remaining": (3 - requestTimestamps.length).toString(),
+                    "Cache-Control": "no-cache"
+                };
+
+                let resBody = {};
+
+                if (endpoint === 'GET /v1/customers') {
+                    let customers = getDB('nexus_customers');
+                    
+                    // Parse simple query parameters
+                    if (query) {
+                        const pairs = query.split('&');
+                        pairs.forEach(p => {
+                            const [k, v] = p.split('=');
+                            if (k === 'status') {
+                                customers = customers.filter(c => c.status === v);
+                            }
+                            if (k === 'limit') {
+                                customers = customers.slice(0, parseInt(v));
+                            }
+                        });
+                    }
+                    resBody = {
+                        "status": "success",
+                        "total_results": customers.length,
+                        "data": customers
+                    };
+                } else if (endpoint === 'POST /v1/customers') {
+                    resBody = {
+                        "success": true,
+                        "message": "Customer record created in dispatch queues",
+                        "dispatched_id": "usr_" + Math.random().toString(36).substring(2,10),
+                        "timestamp": Math.floor(Date.now() / 1000)
+                    };
+                } else {
+                    // System status endpoint
+                    resBody = {
+                        "node": "Avrupa-1",
+                        "status": "ONLINE",
+                        "uptime_seconds": 981240,
+                        "database_connections": 14,
+                        "cluster_health": "100%",
+                        "firewall_alerts": getDB('nexus_threats').filter(t => t.status === 'Alert').length
+                    };
+                }
+
+                outputScreen.innerHTML = `
+<span class="text-slate-500">// Response Headers</span>
+<span class="text-slate-400">${JSON.stringify(resHeaders, null, 2)}</span>
+
+<span class="text-slate-500">// Response JSON</span>
+<span class="text-[#34d399]">${JSON.stringify(resBody, null, 2)}</span>
+                `;
+                playSynthSound('success');
+
+            }, 800);
+        }
+
+        // Run
+        renderAPIKeys();
+        renderWebhooks();
+    </script>
+</body>
+</html>
